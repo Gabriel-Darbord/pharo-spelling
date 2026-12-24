@@ -26,7 +26,8 @@ Class {
 		'checker',
 		'suggester',
 		'analyzer',
-		'inflector'
+		'inflector',
+		'personalFile'
 	],
 	#category : 'Spelling-Core-Model',
 	#package : 'Spelling-Core',
@@ -68,6 +69,27 @@ SpellingDictionary >> accepts: aString [
 	^ self checker accepts: aString
 ]
 
+{ #category : 'personal words' }
+SpellingDictionary >> add: aString [
+	"Accept aString from now on, exactly as it is."
+
+	self
+		changeWords: [ words add: (self entryTextOf: aString) flags: { SpellingFlagSet empty } ]
+		andFile: [ :file | file add: aString ]
+]
+
+{ #category : 'personal words' }
+SpellingDictionary >> add: aString like: aModel [
+	"Accept aString with the same affixes as aModel, a word of the dictionary: `blog` like `dog` also makes `blogs` right."
+
+	| flags |
+	flags := OrderedCollection new.
+	(words at: (self entryTextOf: aModel)) ifNotNil: [ :first |
+		first homonymsDo: [ :each | (each isForCapitals or: [ each hasFlag: rules forbiddenFlag ]) ifFalse: [ flags add: each flags ] ] ].
+	flags ifEmpty: [ flags add: SpellingFlagSet empty ].
+	self changeWords: [ words add: (self entryTextOf: aString) flags: flags ] andFile: [ :file | file add: aString like: aModel ]
+]
+
 { #category : 'analysing' }
 SpellingDictionary >> analysesOf: aString [
 	"Answer how the dictionary explains aString, as a collection of SpellingAnalysis. A wrong word has none."
@@ -87,9 +109,32 @@ SpellingDictionary >> analyzer [
 ]
 
 { #category : 'private' }
+SpellingDictionary >> changeWords: aBlock andFile: aFileBlock [
+	"The search for similar words has an index of all words, so it starts anew."
+
+	aBlock value.
+	suggester := nil.
+	personalFile ifNotNil: aFileBlock
+]
+
+{ #category : 'private' }
 SpellingDictionary >> checker [
 
 	^ checker ifNil: [ checker := SpellingChecker rules: rules words: words ]
+]
+
+{ #category : 'private' }
+SpellingDictionary >> entryTextOf: aString [
+	"Answer aString as the dictionary keeps it."
+
+	^ rules mirrored: (rules withoutIgnoredCharacters: (rules inputConversions convert: aString))
+]
+
+{ #category : 'personal words' }
+SpellingDictionary >> forbid: aString [
+	"Refuse aString from now on, and never suggest it."
+
+	self changeWords: [ words forbid: (self entryTextOf: aString) ] andFile: [ :file | file forbid: aString ]
 ]
 
 { #category : 'analysing' }
@@ -131,6 +176,13 @@ SpellingDictionary >> initialize [
 	problems := OrderedCollection new
 ]
 
+{ #category : 'checking' }
+SpellingDictionary >> mistakesIn: aString [
+	"Answer the wrong words of a text, as a collection of SpellingMistake. Addresses, code and numbers are left out."
+
+	^ (SpellingTextChecker dictionary: self) mistakesIn: aString
+]
+
 { #category : 'accessing' }
 SpellingDictionary >> problems [
 	"Answer what was wrong in the files, as a collection of SpellingProblem. Everything else in them counts."
@@ -158,8 +210,15 @@ SpellingDictionary >> readWords: aByteArray named: aString [
 		          rules: rules;
 		          yourself.
 	reader read: aByteArray named: aString.
-	words := SpellingWordTrie on: reader words.
+	words := SpellingExtendedWords rules: rules words: (SpellingWordTrie on: reader words).
 	problems addAll: reader problems
+]
+
+{ #category : 'personal words' }
+SpellingDictionary >> remove: aString [
+	"Forget that aString was added or forbidden. The files of the dictionary decide again."
+
+	self changeWords: [ words remove: (self entryTextOf: aString) ] andFile: [ :file | file remove: aString ]
 ]
 
 { #category : 'accessing' }
@@ -188,6 +247,16 @@ SpellingDictionary >> suggestionsFor: aString [
 	^ (self accepts: aString)
 		  ifTrue: [ #(  ) ]
 		  ifFalse: [ self suggester suggestionsFor: aString ]
+]
+
+{ #category : 'personal words' }
+SpellingDictionary >> usePersonalFile: aFileReference [
+	"Take the words of this file, and write each later change to it. The file can be missing."
+
+	personalFile := nil.
+	(SpellingPersonalFile on: aFileReference) in: [ :file |
+			file addTo: self.
+			personalFile := file ]
 ]
 
 { #category : 'accessing' }

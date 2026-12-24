@@ -29,6 +29,13 @@ SpellingFlagSet class >> forCapitals [
 	^ -1
 ]
 
+{ #category : 'accessing' }
+SpellingFlagSet class >> forbidden [
+	"Answer the flag of a word that a person forbids, for a dictionary without FORBIDDENWORD. No dictionary can write it."
+
+	^ -2
+]
+
 { #category : 'instance creation' }
 SpellingFlagSet class >> withAll: aCollection [
 

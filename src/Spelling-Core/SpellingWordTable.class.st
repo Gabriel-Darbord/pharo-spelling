@@ -24,6 +24,23 @@ SpellingWordTable >> add: anEntry [
 	^ last next: anEntry
 ]
 
+{ #category : 'adding' }
+SpellingWordTable >> add: anEntry by: aRules [
+	"Add an entry. A word with capitals inside, such as `OpenOffice.org`, can be written in capitals only. The entry of `Openoffice.org` is there to find it."
+
+	| casing kind capitalized |
+	self add: anEntry.
+	casing := aRules casing.
+	kind := casing kindOf: anEntry word.
+	(#( #small #capitalized ) includes: kind) ifTrue: [ ^ self ].
+	(kind = #capitals and: [ anEntry flags isEmpty ]) ifTrue: [ ^ self ].
+	(anEntry hasFlag: aRules forbiddenFlag) ifTrue: [ ^ self ].
+	capitalized := casing capitalized: (casing lowercase: anEntry word).
+	(self at: capitalized) ifNotNil: [ :first | first homonymsDo: [ :each | each isForCapitals ifTrue: [ ^ self ] ] ].
+	self add:
+		(SpellingEntry word: capitalized flags: (anEntry flags copyWith: SpellingFlagSet forCapitals) description: anEntry description)
+]
+
 { #category : 'accessing' }
 SpellingWordTable >> at: aString [
 	"Answer the first entry of this word, or nil when there is none."
@@ -50,6 +67,13 @@ SpellingWordTable >> initialize [
 
 	super initialize.
 	entries := Dictionary new
+]
+
+{ #category : 'removing' }
+SpellingWordTable >> remove: aString [
+	"Remove all entries of this word."
+
+	entries removeKey: aString ifAbsent: [ ]
 ]
 
 { #category : 'accessing' }

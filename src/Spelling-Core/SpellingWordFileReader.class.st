@@ -12,22 +12,6 @@ Class {
 	#tag : 'Reading'
 }
 
-{ #category : 'private' }
-SpellingWordFileReader >> addEntry: anEntry [
-	"A word with capitals inside, such as `OpenOffice.org`, can be written in capitals only. The entry of `Openoffice.org` is there to find it."
-
-	| kind capitalized |
-	words add: anEntry.
-	kind := rules casing kindOf: anEntry word.
-	(#( #small #capitalized ) includes: kind) ifTrue: [ ^ self ].
-	(kind = #capitals and: [ anEntry flags isEmpty ]) ifTrue: [ ^ self ].
-	(anEntry hasFlag: rules forbiddenFlag) ifTrue: [ ^ self ].
-	capitalized := rules casing capitalized: (rules casing lowercase: anEntry word).
-	(words at: capitalized) ifNotNil: [ :first | first homonymsDo: [ :each | each isForCapitals ifTrue: [ ^ self ] ] ].
-	words add:
-		(SpellingEntry word: capitalized flags: (anEntry flags copyWith: SpellingFlagSet forCapitals) description: anEntry description)
-]
-
 { #category : 'reading' }
 SpellingWordFileReader >> addReplacementsOf: anEntry [
 	"A `ph:` field names a common mistake for the word. It works as a line of REP."
@@ -74,7 +58,7 @@ SpellingWordFileReader >> readLine: aString [
 	(self
 		 entryIn: (aString first: index - 1) trimRight
 		 description: (format descriptionIn: (aString copyFrom: index to: aString size) trimBoth)) ifNotNil: [ :entry |
-			self addEntry: entry.
+			words add: entry by: rules.
 			self addReplacementsOf: entry ]
 ]
 
