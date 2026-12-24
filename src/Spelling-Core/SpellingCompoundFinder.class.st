@@ -39,7 +39,7 @@ SpellingCompoundFinder >> allows: aPart before: anotherPart startingWith: aStrin
 SpellingCompoundFinder >> allows: aPart beforeLast: anotherPart after: aPattern by: aFinder [
 
 	aFinder checksJoints ifFalse: [ ^ true ].
-	(rules compounds refusesDuplicates and: [ aPart entry == anotherPart entry ]) ifTrue: [ ^ false ].
+	(rules compounds refusesDuplicates and: [ aPart entry = anotherPart entry ]) ifTrue: [ ^ false ].
 	^ aPattern
 		  ifNil: [
 				  self

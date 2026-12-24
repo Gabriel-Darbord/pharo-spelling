@@ -37,13 +37,6 @@ SpellingStemIndex class >> rules: aRules words: aWordTable [
 		  yourself
 ]
 
-{ #category : 'initialization' }
-SpellingStemIndex >> addEntriesOf: aWordTable rules: aRules [
-
-	entries := Array streamContents: [ :stream |
-		           aWordTable do: [ :each | (self isHidden: each for: aRules) ifFalse: [ stream nextPut: each ] ] ]
-]
-
 { #category : 'private' }
 SpellingStemIndex >> commonStartOf: aString and: anotherString [
 

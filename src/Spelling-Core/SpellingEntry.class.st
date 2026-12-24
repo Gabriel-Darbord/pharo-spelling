@@ -31,6 +31,13 @@ SpellingEntry class >> word: aString flags: aFlagSet description: aStringOrNil [
 		  yourself
 ]
 
+{ #category : 'comparing' }
+SpellingEntry >> = anObject [
+
+	^ self class = anObject class and: [
+		  word = anObject word and: [ flags = anObject flags and: [ description = anObject description ] ] ]
+]
+
 { #category : 'accessing' }
 SpellingEntry >> description [
 	"Answer my optional fields as they are in the file, or nil."
@@ -62,6 +69,12 @@ SpellingEntry >> flags [
 SpellingEntry >> hasFlag: aFlag [
 
 	^ flags includes: aFlag
+]
+
+{ #category : 'comparing' }
+SpellingEntry >> hash [
+
+	^ (word hash bitXor: flags hash) bitXor: description hash
 ]
 
 { #category : 'enumerating' }
@@ -118,6 +131,13 @@ SpellingEntry >> setWord: aString flags: aFlagSet description: aStringOrNil [
 	word := aString.
 	flags := aFlagSet.
 	description := aStringOrNil
+]
+
+{ #category : 'copying' }
+SpellingEntry >> withWord: aString [
+	"Answer an entry like me for another word, without a homonym."
+
+	^ self class word: aString flags: flags description: description
 ]
 
 { #category : 'accessing' }

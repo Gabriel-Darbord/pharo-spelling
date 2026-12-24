@@ -8,7 +8,8 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'rules',
-		'words'
+		'words',
+		'longest'
 	],
 	#category : 'Spelling-Core-Checking',
 	#package : 'Spelling-Core',
@@ -131,12 +132,14 @@ SpellingDerivationFinder >> derivationsOf: aStem prefix: aPrefix do: aBlock [
 
 { #category : 'testing' }
 SpellingDerivationFinder >> derivationsOf: aWord prefix: aPrefix outerSuffix: anOuterSuffix do: aBlock [
-	"Evaluate aBlock with the derivations of a word from which a prefix and a last suffix are already taken off, and that has one more suffix. Both can be nil."
+	"Evaluate aBlock with the derivations of a word from which a prefix and a last suffix are already taken off, and that has one more suffix. Both can be nil. A suffix is of no use when the letters before it are not the start of a stem."
 
-	| partner |
+	| partner shortest |
+	shortest := aWord size - (words startSizeOf: aWord).
+	shortest > longest ifTrue: [ ^ self ].
 	partner := self partnerOf: aPrefix before: anOuterSuffix.
 	rules suffixes suffixesOf: aWord do: [ :suffix |
-			(self allowsSuffix: suffix after: partner before: anOuterSuffix) ifTrue: [
+			(suffix text size >= shortest and: [ self allowsSuffix: suffix after: partner before: anOuterSuffix ]) ifTrue: [
 					(suffix stemOf: aWord) ifNotNil: [ :stem |
 							self entriesOf: stem do: [ :entry |
 									((self allows: entry) and: [ self does: entry take: suffix after: partner ]) ifTrue: [
@@ -222,14 +225,19 @@ SpellingDerivationFinder >> prefixesOf: aWord do: aBlock [
 SpellingDerivationFinder >> setRules: aRules words: aWordTable [
 
 	rules := aRules.
-	words := aWordTable
+	words := aWordTable.
+	longest := 0.
+	rules suffixes do: [ :each | longest := longest max: each text size ]
 ]
 
 { #category : 'private' }
 SpellingDerivationFinder >> twiceSuffixedDerivationsOf: aWord prefix: aPrefix do: aBlock [
 
+	| shortest |
+	shortest := aWord size - (words startSizeOf: aWord) - longest.
+	shortest > longest ifTrue: [ ^ self ].
 	rules suffixes suffixesOf: aWord do: [ :outer |
-			(self allowsOuterSuffix: outer after: aPrefix) ifTrue: [
+			(outer text size >= shortest and: [ self allowsOuterSuffix: outer after: aPrefix ]) ifTrue: [
 					(outer stemOf: aWord) ifNotNil: [ :stem |
 							self
 								derivationsOf: stem

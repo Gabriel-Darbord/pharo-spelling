@@ -38,6 +38,13 @@ SpellingWordTable >> do: aBlock [
 	entries valuesDo: [ :each | each homonymsDo: aBlock ]
 ]
 
+{ #category : 'accessing' }
+SpellingWordTable >> firstEntries [
+	"Answer an array with the first entry of each word."
+
+	^ entries values
+]
+
 { #category : 'initialization' }
 SpellingWordTable >> initialize [
 

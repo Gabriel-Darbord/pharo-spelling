@@ -158,7 +158,7 @@ SpellingDictionary >> readWords: aByteArray named: aString [
 		          rules: rules;
 		          yourself.
 	reader read: aByteArray named: aString.
-	words := reader words.
+	words := SpellingWordTrie on: reader words.
 	problems addAll: reader problems
 ]
 
