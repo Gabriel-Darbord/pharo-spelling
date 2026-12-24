@@ -19,6 +19,23 @@ Class {
 	#tag : 'Model'
 }
 
+{ #category : 'testing' }
+SpellingBoundaryPattern >> concerns: aPart before: anotherPart [
+	"Answer whether the two parts have the flags that I ask for."
+
+	^ (leftFlag isNil or: [ aPart derivation hasFlag: leftFlag ]) and: [ rightFlag isNil or: [ anotherPart derivation hasFlag: rightFlag ] ]
+]
+
+{ #category : 'testing' }
+SpellingBoundaryPattern >> isReplacedIn: aString after: anInteger [
+	"Answer whether my replacement can stand for my two texts, at the joint after this index of aString."
+
+	^ replacement isEmptyOrNil not and: [
+			  onlyStems not and: [
+					  anInteger + replacement size <= aString size and: [
+						  (aString copyFrom: anInteger + 1 to: anInteger + replacement size) = replacement ] ] ]
+]
+
 { #category : 'accessing' }
 SpellingBoundaryPattern >> leftFlag [
 
@@ -53,6 +70,16 @@ SpellingBoundaryPattern >> onlyStems [
 SpellingBoundaryPattern >> onlyStems: anObject [
 
 	onlyStems := anObject
+]
+
+{ #category : 'testing' }
+SpellingBoundaryPattern >> refuses: aPart before: anotherPart startingWith: aString [
+	"Answer whether I forbid these two parts side by side. aString is all what follows the first one."
+
+	(onlyStems or: [ aPart text endsWith: leftText ]) ifFalse: [ ^ false ].
+	(aString beginsWith: rightText) ifFalse: [ ^ false ].
+	(self concerns: aPart before: anotherPart) ifFalse: [ ^ false ].
+	^ onlyStems not or: [ aPart isStem ]
 ]
 
 { #category : 'accessing' }

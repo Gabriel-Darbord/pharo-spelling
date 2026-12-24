@@ -33,6 +33,18 @@ SpellingReplacement class >> from: aString to: anotherString [
 		  yourself
 ]
 
+{ #category : 'enumerating' }
+SpellingReplacement >> alternativesFor: aString do: aBlock [
+	"Evaluate aBlock with aString after one replacement, for each place where my text stands."
+
+	self placesIn: aString do: [ :index |
+			aBlock value: (String streamContents: [ :stream |
+						 stream
+							 next: index - 1 putAll: aString startingAt: 1;
+							 nextPutAll: replacement;
+							 next: aString size - index - text size + 1 putAll: aString startingAt: index + text size ]) ]
+]
+
 { #category : 'testing' }
 SpellingReplacement >> atEnd [
 
@@ -55,6 +67,21 @@ SpellingReplacement >> atStart [
 SpellingReplacement >> atStart: aBoolean [
 
 	atStart := aBoolean
+]
+
+{ #category : 'enumerating' }
+SpellingReplacement >> placesIn: aString do: aBlock [
+	"Evaluate aBlock with each index where my text stands in aString. Places can overlap."
+
+	| index |
+	atStart ifTrue: [
+			((aString beginsWith: text) and: [ atEnd not or: [ aString size = text size ] ]) ifTrue: [ aBlock value: 1 ].
+			^ self ].
+	atEnd ifTrue: [
+			(aString endsWith: text) ifTrue: [ aBlock value: aString size - text size + 1 ].
+			^ self ].
+	index := 0.
+	[ (index := aString findString: text startingAt: index + 1) > 0 ] whileTrue: [ aBlock value: index ]
 ]
 
 { #category : 'accessing' }

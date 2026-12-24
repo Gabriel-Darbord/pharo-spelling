@@ -24,6 +24,12 @@ SpellingCasing class >> forLanguage: aString [
 		  ifFalse: [ self new ]
 ]
 
+{ #category : 'accessing' }
+SpellingCasing class >> sharpS [
+
+	^ Character value: 16rDF
+]
+
 { #category : 'converting' }
 SpellingCasing >> capitalized: aString [
 	"Answer aString with a capital first letter, the others as they are."
@@ -44,6 +50,13 @@ SpellingCasing >> convert: aString with: aBlock [
 SpellingCasing >> isUppercase: aCharacter [
 
 	^ (self lowercaseOf: aCharacter) ~= aCharacter
+]
+
+{ #category : 'testing' }
+SpellingCasing >> keepsFirstLetterOf: aString [
+	"Answer whether the first letter of aString is a capital that a small letter cannot stand for. The Turkish capital with a dot is one in the other languages, as in `Izmir` when it is written the Turkish way."
+
+	^ aString isNotEmpty and: [ aString first asInteger = 16r130 ]
 ]
 
 { #category : 'testing' }
@@ -73,10 +86,24 @@ SpellingCasing >> lowercase: aString [
 	^ self convert: aString with: [ :each | self lowercaseOf: each ]
 ]
 
-{ #category : 'characters' }
-SpellingCasing >> lowercaseOf: aCharacter [
+{ #category : 'converting' }
+SpellingCasing >> lowercaseAfterFirst: aString [
+	"Answer aString with a capital first letter and small other ones."
 
-	^ aCharacter asLowercase
+	| small |
+	small := self lowercase: aString.
+	^ (self keepsFirstLetterOf: aString)
+		  ifTrue: [ aString first asString , small allButFirst ]
+		  ifFalse: [ self capitalized: small ]
+]
+
+{ #category : 'converting' }
+SpellingCasing >> lowercaseOf: aCharacter [
+	"Answer the small letter of aCharacter. Pharo has none for the Turkish capital with a dot."
+
+	^ aCharacter asInteger = 16r130
+		  ifTrue: [ $i ]
+		  ifFalse: [ aCharacter asLowercase ]
 ]
 
 { #category : 'converting' }

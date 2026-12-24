@@ -9,7 +9,13 @@ Class {
 	#tag : 'Model'
 }
 
-{ #category : 'characters' }
+{ #category : 'testing' }
+SpellingTurkicCasing >> keepsFirstLetterOf: aString [
+
+	^ false
+]
+
+{ #category : 'converting' }
 SpellingTurkicCasing >> lowercaseOf: aCharacter [
 
 	aCharacter = $I ifTrue: [ ^ Character value: 16r131 ].

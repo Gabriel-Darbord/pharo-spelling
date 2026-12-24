@@ -14,10 +14,12 @@ Class {
 
 { #category : 'adding' }
 SpellingWordTable >> add: anEntry [
-	"Add an entry after its homonyms."
+	"Add an entry after its homonyms. An entry that stands only for words in capitals has no homonym: it goes away for any other one, and does not come when there is one."
 
 	| last |
 	last := entries at: anEntry word ifAbsent: [ ^ entries at: anEntry word put: anEntry ].
+	anEntry isForCapitals ifTrue: [ ^ last ].
+	last isForCapitals ifTrue: [ ^ entries at: anEntry word put: anEntry ].
 	[ last next isNil ] whileFalse: [ last := last next ].
 	^ last next: anEntry
 ]

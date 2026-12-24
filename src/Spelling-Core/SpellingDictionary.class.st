@@ -22,7 +22,8 @@ Class {
 		'rules',
 		'words',
 		'format',
-		'problems'
+		'problems',
+		'checker'
 	],
 	#category : 'Spelling-Core-Model',
 	#package : 'Spelling-Core',
@@ -55,6 +56,19 @@ SpellingDictionary class >> fromFile: aFileReference [
 	| file |
 	file := aFileReference asFileReference.
 	^ self affixFile: file wordFile: file withoutExtension , 'dic'
+]
+
+{ #category : 'checking' }
+SpellingDictionary >> accepts: aString [
+	"Answer whether aString is a right word."
+
+	^ self checker accepts: aString
+]
+
+{ #category : 'private' }
+SpellingDictionary >> checker [
+
+	^ checker ifNil: [ checker := SpellingChecker rules: rules words: words ]
 ]
 
 { #category : 'initialization' }

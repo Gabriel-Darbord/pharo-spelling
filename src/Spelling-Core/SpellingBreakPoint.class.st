@@ -16,11 +16,11 @@ Class {
 
 { #category : 'instance creation' }
 SpellingBreakPoint class >> from: aString [
-	"Answer the break point written as in BREAK."
+	"Answer the break point written as in BREAK. A mark that stands alone is a text like others."
 
 	| text atStart atEnd |
 	text := aString.
-	atStart := text beginsWith: '^'.
+	atStart := text size > 1 and: [ text beginsWith: '^' ].
 	atStart ifTrue: [ text := text allButFirst ].
 	atEnd := text size > 1 and: [ text endsWith: '$' ].
 	atEnd ifTrue: [ text := text allButLast ].

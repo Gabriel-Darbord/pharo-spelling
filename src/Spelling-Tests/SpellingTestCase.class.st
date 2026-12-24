@@ -15,6 +15,34 @@ SpellingTestCase class >> isAbstract [
 	^ self == SpellingTestCase
 ]
 
+{ #category : 'asserting' }
+SpellingTestCase >> assert: aDictionary accepts: aCollection refuses: anotherCollection [
+	"The words are written as for text:."
+
+	aCollection do: [ :each | self assert: (aDictionary accepts: (self text: each)) description: [ each , ' is refused' ] ].
+	anotherCollection do: [ :each | self deny: (aDictionary accepts: (self text: each)) description: [ each , ' is accepted' ] ]
+]
+
+{ #category : 'building' }
+SpellingTestCase >> dictionaryWithRules: aCollection words: anotherCollection [
+	"Answer a dictionary in UTF-8 from the lines of its two files. The count of the words is added."
+
+	^ SpellingDictionary
+		  affixText: (self linesOf: aCollection after: 'SET UTF-8')
+		  wordText: (self linesOf: anotherCollection after: anotherCollection size asString)
+]
+
+{ #category : 'building' }
+SpellingTestCase >> linesOf: aCollection after: aString [
+
+	^ self text: (String streamContents: [ :stream |
+				   stream nextPutAll: aString.
+				   aCollection do: [ :each |
+						   stream
+							   lf;
+							   nextPutAll: each ] ])
+]
+
 { #category : 'running' }
 SpellingTestCase >> text: aString [
 	"Answer aString with each `\u` and its four hexadecimal digits replaced by the character of this number."

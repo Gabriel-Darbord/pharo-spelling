@@ -22,6 +22,13 @@ SpellingFlagSet class >> empty [
 	^ self withAll: #(  )
 ]
 
+{ #category : 'accessing' }
+SpellingFlagSet class >> forCapitals [
+	"Answer the flag of the entries that stand only for words in capitals. No dictionary can write it."
+
+	^ -1
+]
+
 { #category : 'instance creation' }
 SpellingFlagSet class >> withAll: aCollection [
 

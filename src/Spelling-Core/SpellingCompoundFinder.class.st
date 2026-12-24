@@ -1,0 +1,277 @@
+"
+I find the ways to cut a word into the parts of a compound word, by the rules of a dictionary. The German `Haustürschlüssel` is `Haus`, `tür` and `schlüssel`.
+
+The first two parts are tried alone before longer chains of parts, as Hunspell does. A long word can be cut in very many ways, so I remember the ends of the word that no chain explains.
+"
+Class {
+	#name : 'SpellingCompoundFinder',
+	#superclass : 'Object',
+	#instVars : [
+		'rules',
+		'words',
+		'wordFinder',
+		'partFinders',
+		'deadEnds'
+	],
+	#category : 'Spelling-Core-Checking',
+	#package : 'Spelling-Core',
+	#tag : 'Checking'
+}
+
+{ #category : 'instance creation' }
+SpellingCompoundFinder class >> rules: aRules words: aWordTable isBeforeHyphen: aBoolean [
+	"A hyphen after the word makes a difference only in Hungarian."
+
+	^ self new
+		  setRules: aRules words: aWordTable isBeforeHyphen: aBoolean;
+		  yourself
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> allows: aPart before: anotherPart startingWith: aString by: aFinder [
+	"Answer whether two parts can stand side by side. aString is all what follows the first one."
+
+	(self hasRefusedCapital: aPart text before: aString by: aFinder) ifTrue: [ ^ false ].
+	^ rules compounds patterns noneSatisfy: [ :each | each refuses: aPart before: anotherPart startingWith: aString ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> allows: aPart beforeLast: anotherPart after: aPattern by: aFinder [
+
+	aFinder checksJoints ifFalse: [ ^ true ].
+	(rules compounds refusesDuplicates and: [ aPart entry == anotherPart entry ]) ifTrue: [ ^ false ].
+	^ aPattern
+		  ifNil: [
+				  self
+					  allows: aPart
+					  before: anotherPart
+					  startingWith: anotherPart text
+					  by: aFinder ]
+		  ifNotNil: [ aPattern concerns: aPart before: anotherPart ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> allows: aPart in: aCollection at: anInteger startingWith: aString by: aFinder [
+
+	| next |
+	next := aCollection at: anInteger + 1.
+	^ (self
+		   allows: aPart
+		   before: next
+		   startingWith: aString
+		   by: aFinder) and: [ (self isWrittenApart: aPart text , next entry word) not ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> chainOf: aString after: aCollection by: aFinder [
+	"Answer the parts of aCollection and two or more parts of aString, or nil. The first of the new parts must fit to the last one of aCollection."
+
+	| left isAllowed |
+	left := aCollection last.
+	isAllowed := [ :chain |
+		             self
+			             allows: left
+			             in: chain
+			             at: aCollection size
+			             startingWith: aString
+			             by: aFinder ].
+	(self restOf: aString after: aCollection by: aFinder) ifNotNil: [ :chain | (isAllowed value: chain) ifTrue: [ ^ chain ] ].
+	(self isSimplifiedAfter: left text) ifFalse: [ ^ nil ].
+	^ (self restOf: left text last asString , aString after: aCollection by: aFinder) ifNotNil: [ :chain |
+		  (isAllowed value: chain) ifTrue: [ chain ] ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> chainOf: aString after: aCollection isPair: aBoolean by: finders [
+	"Answer the parts of aCollection and those of aString, or nil. A pair is only two parts. A forbidden word at the end stops the search for another cut."
+
+	self cutsOf: aString do: [ :left :right :pattern |
+			finders do: [ :finder |
+					(self
+						 partOf: left
+						 before: right
+						 after: aCollection
+						 by: finder) ifNotNil: [ :part |
+							| parts |
+							parts := aCollection copyWith: part.
+							(self stopsAt: right after: left by: finder) ifTrue: [ ^ nil ].
+							(aBoolean or: [ aCollection isNotEmpty ]) ifTrue: [
+									(self
+										 pairOf: parts
+										 and: right
+										 after: pattern
+										 by: finder) ifNotNil: [ :chain | (finder checksJoints and: [ self isWrittenApart: aString ]) ifFalse: [ ^ chain ] ] ].
+							(aBoolean or: [ pattern isNotNil ]) ifFalse: [
+								(self chainOf: right after: parts by: finder) ifNotNil: [ :chain | ^ (self isWrittenApart: aString) ifFalse: [ chain ] ] ] ] ] ].
+	^ nil
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> compoundOf: aString [
+	"Answer the parts that aString is made of, or nil when it is no compound word. A copy of me does the work, so that several processes can ask at the same time."
+
+	^ self copy searchCompoundOf: aString
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> cutsOf: aString do: aBlock [
+	"Evaluate aBlock with each way to cut aString in two, and the pattern that changed the letters at the joint, if there is one. A simplified triple can leave one letter less for the second part."
+
+	| minimum lastCut |
+	minimum := rules compounds minimumLength.
+	lastCut := aString size - minimum.
+	rules compounds simplifiesTriples ifTrue: [ lastCut := lastCut + 1 min: aString size - 1 ].
+	minimum to: lastCut do: [ :index |
+			aBlock value: (aString first: index) value: (aString allButFirst: index) value: nil.
+			rules compounds patterns do: [ :each |
+					(each isReplacedIn: aString after: index) ifTrue: [
+							aBlock
+								value: (aString first: index) , each leftText
+								value: each rightText , (aString allButFirst: index + each replacement size)
+								value: each ] ] ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> hasRefusedCapital: aString before: anotherString by: aFinder [
+
+	^ aFinder checksJoints and: [ rules compounds refusesUppercase and: [ self hasUppercase: aString before: anotherString ] ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> hasReplacement: aString [
+	"Answer whether aString is one of the usual mistakes for a word of the dictionary."
+
+	rules suggestions replacements do: [ :each |
+			each alternativesFor: aString do: [ :other | wordFinder derivationsOf: other do: [ :derivation | ^ true ] ] ].
+	^ false
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> hasTriple: aString before: anotherString [
+
+	| left right |
+	left := aString last.
+	right := anotherString first.
+	left = right ifFalse: [ ^ false ].
+	^ (aString size > 1 and: [ (aString at: aString size - 1) = left ]) or: [
+		  anotherString size > 1 and: [ anotherString second = right ] ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> hasUppercase: aString before: anotherString [
+
+	| left right |
+	left := aString last.
+	right := anotherString first.
+	(left = $- or: [ right = $- ]) ifTrue: [ ^ false ].
+	^ left isUppercase or: [ right isUppercase ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> isPairOfWords: aString [
+
+	2 to: aString size do: [ :index |
+			(words at: (String streamContents: [ :stream |
+						  stream
+							  next: index - 1 putAll: aString startingAt: 1;
+							  space;
+							  next: aString size - index + 1 putAll: aString startingAt: index ])) ifNotNil: [ ^ true ] ].
+	^ false
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> isSimplifiedAfter: aString [
+	"Answer whether a third letter can be missing after aString, as in the Norwegian `tillate`, which is made of `till` and `late`."
+
+	^ rules compounds simplifiesTriples and: [ aString size > 2 and: [ aString last = (aString at: aString size - 1) ] ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> isWrittenApart: aString [
+	"Answer whether the dictionary has aString in another form that hides this compound: as two words, or with one of the usual mistakes put right."
+
+	(aString size > 2 and: [ self isPairOfWords: aString ]) ifTrue: [ ^ true ].
+	^ rules compounds refusesReplacements and: [ self hasReplacement: aString ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> pairOf: aCollection and: aString after: aPattern by: aFinder [
+	"Answer the parts of aCollection with aString as the last one, or nil. aPattern is the one that changed the letters at the joint, if there is one."
+
+	| left |
+	left := aCollection last.
+	aString size < rules compounds minimumLength ifFalse: [
+			aFinder lastPartsOf: aString after: aCollection do: [ :part |
+					(self
+						 allows: left
+						 beforeLast: part
+						 after: aPattern
+						 by: aFinder) ifTrue: [
+							| parts |
+							parts := aCollection copyWith: part.
+							(aFinder allowsAll: parts) ifTrue: [ ^ parts ] ] ] ].
+	(self isSimplifiedAfter: left text) ifFalse: [ ^ nil ].
+	aFinder lastPartsOf: left text last asString , aString after: aCollection do: [ :part |
+			| parts |
+			parts := aCollection copyWith: part.
+			(aFinder allowsAll: parts) ifTrue: [ ^ parts ] ].
+	^ nil
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> partOf: aString before: anotherString after: aCollection by: aFinder [
+
+	^ (aFinder checksJoints and: [ rules compounds refusesTriples and: [ self hasTriple: aString before: anotherString ] ]) ifFalse: [
+		  aFinder partOf: aString after: aCollection ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> restOf: aString after: aCollection by: aFinder [
+	"Answer the parts of aCollection and two or more parts of aString, or nil."
+
+	| key |
+	key := aFinder keyFor: aString after: aCollection.
+	(deadEnds includes: key) ifTrue: [ ^ nil ].
+	^ (self
+		   chainOf: aString
+		   after: aCollection
+		   isPair: false
+		   by: { aFinder }) ifNil: [
+			  deadEnds add: key.
+			  nil ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> searchCompoundOf: aString [
+	"As in Hunspell, two parts are tried before longer chains, and the first cut that works decides."
+
+	deadEnds := Set new.
+	^ (self
+		   chainOf: aString
+		   after: #(  )
+		   isPair: true
+		   by: partFinders) ifNil: [
+			  self
+				  chainOf: aString
+				  after: #(  )
+				  isPair: false
+				  by: partFinders ]
+]
+
+{ #category : 'initialization' }
+SpellingCompoundFinder >> setRules: aRules words: aWordTable isBeforeHyphen: aBoolean [
+
+	rules := aRules.
+	words := aWordTable.
+	wordFinder := SpellingDerivationFinder rules: rules words: words.
+	partFinders := { (SpellingCompoundPlaces rules: rules words: words isBeforeHyphen: aBoolean) }.
+	rules compounds sequences ifNotEmpty: [
+		partFinders := partFinders copyWith: (SpellingCompoundSequences rules: rules words: words) ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> stopsAt: aString after: anotherString by: aFinder [
+	"Answer whether aString is a forbidden last part, so that no other cut is worth a try. A capital that cannot stand at the joint is seen before."
+
+	^ (self hasRefusedCapital: anotherString before: aString by: aFinder) not and: [ aFinder isForbiddenAtEnd: aString ]
+]

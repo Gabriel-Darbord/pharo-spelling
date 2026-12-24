@@ -71,6 +71,13 @@ SpellingEntry >> homonymsDo: aBlock [
 			entry := entry next ]
 ]
 
+{ #category : 'testing' }
+SpellingEntry >> isForCapitals [
+	"Answer whether I stand only for words in capitals."
+
+	^ flags includes: SpellingFlagSet forCapitals
+]
+
 { #category : 'accessing' }
 SpellingEntry >> next [
 	"Answer the next homonym, or nil."

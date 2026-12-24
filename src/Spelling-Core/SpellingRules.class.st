@@ -33,7 +33,8 @@ Class {
 		'substandardFlag',
 		'warnFlag',
 		'compounds',
-		'suggestions'
+		'suggestions',
+		'continuedFlags'
 	],
 	#category : 'Spelling-Core-Model',
 	#package : 'Spelling-Core',
@@ -43,13 +44,22 @@ Class {
 { #category : 'initialization' }
 SpellingRules >> addPrefix: aPrefix [
 
-	prefixes addPrefix: aPrefix
+	prefixes addPrefix: aPrefix.
+	continuedFlags addAll: aPrefix continuations flags
 ]
 
 { #category : 'initialization' }
 SpellingRules >> addSuffix: aSuffix [
 
-	suffixes addSuffix: aSuffix
+	suffixes addSuffix: aSuffix.
+	continuedFlags addAll: aSuffix continuations flags
+]
+
+{ #category : 'testing' }
+SpellingRules >> areContinued: aFlag [
+	"Answer whether some affix asks for the affixes of this flag. Without one, a second suffix is not worth a try."
+
+	^ continuedFlags includes: aFlag
 ]
 
 { #category : 'accessing' }
@@ -154,6 +164,7 @@ SpellingRules >> initialize [
 	readsBackwards := strippingAll := checksSharpS := refusesWarned := false.
 	prefixes := SpellingAffixTree new.
 	suffixes := SpellingAffixTree new.
+	continuedFlags := Set new.
 	inputConversions := SpellingConversionTable new.
 	outputConversions := SpellingConversionTable new.
 	breakPoints := #( '-' '^-' '-$' ) collect: [ :each | SpellingBreakPoint from: each ].
@@ -171,6 +182,13 @@ SpellingRules >> inputConversions [
 SpellingRules >> inputConversions: aConversionTable [
 
 	inputConversions := aConversionTable
+]
+
+{ #category : 'testing' }
+SpellingRules >> isHungarian [
+	"Answer whether the special rules for Hungarian compound words apply."
+
+	^ #( 'hu' 'hu_HU' ) includes: language
 ]
 
 { #category : 'accessing' }
@@ -195,6 +213,15 @@ SpellingRules >> language [
 SpellingRules >> language: aString [
 
 	language := aString
+]
+
+{ #category : 'converting' }
+SpellingRules >> mirrored: aString [
+	"Answer aString as the dictionary keeps it: backwards when the dictionary is in a mirror. The same message brings it back."
+
+	^ readsBackwards
+		  ifTrue: [ aString reversed ]
+		  ifFalse: [ aString ]
 ]
 
 { #category : 'accessing' }
@@ -249,6 +276,13 @@ SpellingRules >> readsBackwards [
 SpellingRules >> readsBackwards: aBoolean [
 
 	readsBackwards := aBoolean
+]
+
+{ #category : 'testing' }
+SpellingRules >> refusesUseOf: anEntry [
+	"Answer whether anEntry is a rare word that FORBIDWARN takes for a mistake."
+
+	^ self refusesWarned and: [ anEntry hasFlag: self warnFlag ]
 ]
 
 { #category : 'testing' }
@@ -309,6 +343,13 @@ SpellingRules >> warnFlag [
 SpellingRules >> warnFlag: anInteger [
 
 	warnFlag := anInteger
+]
+
+{ #category : 'converting' }
+SpellingRules >> withoutIgnoredCharacters: aString [
+
+	ignoredCharacters ifEmpty: [ ^ aString ].
+	^ aString copyWithoutAll: ignoredCharacters
 ]
 
 { #category : 'accessing' }

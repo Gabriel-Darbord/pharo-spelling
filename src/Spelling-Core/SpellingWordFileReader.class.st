@@ -13,6 +13,22 @@ Class {
 }
 
 { #category : 'private' }
+SpellingWordFileReader >> addEntry: anEntry [
+	"A word with capitals inside, such as `OpenOffice.org`, can be written in capitals only. The entry of `Openoffice.org` is there to find it."
+
+	| kind capitalized |
+	words add: anEntry.
+	kind := rules casing kindOf: anEntry word.
+	(#( #small #capitalized ) includes: kind) ifTrue: [ ^ self ].
+	(kind = #capitals and: [ anEntry flags isEmpty ]) ifTrue: [ ^ self ].
+	(anEntry hasFlag: rules forbiddenFlag) ifTrue: [ ^ self ].
+	capitalized := rules casing capitalized: (rules casing lowercase: anEntry word).
+	(words at: capitalized) ifNotNil: [ :first | first homonymsDo: [ :each | each isForCapitals ifTrue: [ ^ self ] ] ].
+	words add:
+		(SpellingEntry word: capitalized flags: (anEntry flags copyWith: SpellingFlagSet forCapitals) description: anEntry description)
+]
+
+{ #category : 'private' }
 SpellingWordFileReader >> entryIn: aString description: anotherString [
 	"Answer the entry of a word with its flags, or nil when there is no word."
 
@@ -44,13 +60,13 @@ SpellingWordFileReader >> readFirstLine: aString [
 { #category : 'private' }
 SpellingWordFileReader >> readLine: aString [
 
-	| index entry |
+	| index |
 	aString ifEmpty: [ ^ self ].
 	index := self startOfDescriptionIn: aString.
-	entry := self
-		         entryIn: (aString first: index - 1) trimRight
-		         description: (format descriptionIn: (aString copyFrom: index to: aString size) trimBoth).
-	entry ifNotNil: [ words add: entry ]
+	(self
+		 entryIn: (aString first: index - 1) trimRight
+		 description: (format descriptionIn: (aString copyFrom: index to: aString size) trimBoth)) ifNotNil: [ :entry |
+		self addEntry: entry ]
 ]
 
 { #category : 'private' }
