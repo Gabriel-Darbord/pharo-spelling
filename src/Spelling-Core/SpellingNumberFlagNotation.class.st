@@ -25,3 +25,9 @@ SpellingNumberFlagNotation >> numberIn: aString [
 	SpellingFormatWarning signal: aString , ' is no flag. A flag is a number from 1 to 65000.'.
 	^ nil
 ]
+
+{ #category : 'writing' }
+SpellingNumberFlagNotation >> textOf: aFlag [
+
+	^ aFlag printString
+]

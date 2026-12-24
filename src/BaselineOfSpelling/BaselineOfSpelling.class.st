@@ -24,14 +24,15 @@ BaselineOfSpelling >> baseline: spec [
 
 	<baseline>
 	spec for: #common do: [
-		spec
-			package: 'Spelling-Core';
-			package: 'Spelling-Conformance' with: [ spec requires: #( 'Spelling-Core' ) ];
-			package: 'Spelling-Tests' with: [ spec requires: #( 'Spelling-Core' ) ].
-		spec
-			group: 'Core' with: #( 'Spelling-Core' );
-			group: 'Conformance' with: #( 'Core' 'Spelling-Conformance' );
-			group: 'Tests' with: #( 'Core' 'Spelling-Tests' );
-			group: 'default' with: #( 'Core' );
-			group: 'all' with: #( 'Core' 'Conformance' 'Tests' ) ]
+			spec
+				package: 'Spelling-Core';
+				package: 'Spelling-Tests' with: [ spec requires: #( 'Spelling-Core' ) ];
+				package: 'Spelling-Conformance' with: [ spec requires: #( 'Spelling-Core' ) ];
+				package: 'Spelling-Conformance-Tests' with: [ spec requires: #( 'Spelling-Conformance' ) ].
+			spec
+				group: 'Core' with: #( 'Spelling-Core' );
+				group: 'Conformance' with: #( 'Core' 'Spelling-Conformance' );
+				group: 'Tests' with: #( 'Core' 'Spelling-Tests' 'Conformance' 'Spelling-Conformance-Tests' );
+				group: 'default' with: #( 'Core' );
+				group: 'all' with: #( 'Core' 'Conformance' 'Tests' ) ]
 ]

@@ -39,13 +39,17 @@ SpellingEntry >> description [
 ]
 
 { #category : 'accessing' }
+SpellingEntry >> fields [
+	"Answer my optional fields, such as `po:noun`, in the order of the file."
+
+	^ description ifNil: [ #(  ) ] ifNotNil: [ description substrings: String space , String tab ]
+]
+
+{ #category : 'accessing' }
 SpellingEntry >> fieldsNamed: aString [
 	"Answer the values of my optional fields of this kind, such as `st:`."
 
-	description ifNil: [ ^ #(  ) ].
-	^ (description substrings: String space , String tab)
-		  select: [ :each | each beginsWith: aString ]
-		  thenCollect: [ :each | each allButFirst: aString size ]
+	^ self fields select: [ :each | each beginsWith: aString ] thenCollect: [ :each | each allButFirst: aString size ]
 ]
 
 { #category : 'accessing' }

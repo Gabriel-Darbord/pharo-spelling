@@ -4,8 +4,9 @@ I test the suggestions for a wrong word, and their order. Most of my dictionarie
 Class {
 	#name : 'SpellingSuggestionTest',
 	#superclass : 'SpellingTestCase',
-	#category : 'Spelling-Tests',
-	#package : 'Spelling-Tests'
+	#category : 'Spelling-Tests-Suggesting',
+	#package : 'Spelling-Tests',
+	#tag : 'Suggesting'
 }
 
 { #category : 'tests' }

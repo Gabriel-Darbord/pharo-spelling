@@ -64,12 +64,9 @@ SpellingChecker >> accepts: aString cutAt: aBreakPoint depth: anInteger [
 SpellingChecker >> accepts: aString depth: anInteger [
 	"Answer whether aString, a word or a part of one, is right."
 
-	| converted form asked |
-	converted := rules withoutIgnoredCharacters: (rules inputConversions convert: aString).
-	form := self withoutLastDots: converted.
-	form ifEmpty: [ ^ true ].
-	(self isNumber: form) ifTrue: [ ^ true ].
-	asked := SpellingAskedWord word: form isDotted: form size < converted size rules: rules.
+	| asked |
+	asked := (self askedWordFor: aString) ifNil: [ ^ true ].
+	(self isNumber: asked word) ifTrue: [ ^ true ].
 	(self verdictOn: asked) ifNotNil: [ :verdict | ^ verdict ].
 	^ self acceptsPartsOf: asked normalized depth: anInteger + 1
 ]
@@ -88,6 +85,17 @@ SpellingChecker >> allowsCaseOf: anAskedWord withParts: parts [
 	"Answer whether anAskedWord has the capital that the last part of a compound word can ask for."
 
 	^ anAskedWord kind ~= #small or: [ (parts last entry hasFlag: rules compounds forceUppercaseFlag) not ]
+]
+
+{ #category : 'accessing' }
+SpellingChecker >> askedWordFor: aString [
+	"Answer aString after the input conversions, without the ignored characters and without the dots at its end. Answer nil when nothing is left."
+
+	| converted form |
+	converted := rules withoutIgnoredCharacters: (rules inputConversions convert: aString).
+	form := self withoutLastDots: converted.
+	form ifEmpty: [ ^ nil ].
+	^ SpellingAskedWord word: form isDotted: form size < converted size rules: rules
 ]
 
 { #category : 'initialization' }

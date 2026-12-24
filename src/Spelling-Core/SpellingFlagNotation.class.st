@@ -48,3 +48,10 @@ SpellingFlagNotation >> flagsIn: aString [
 
 	^ self subclassResponsibility
 ]
+
+{ #category : 'writing' }
+SpellingFlagNotation >> textOf: aFlag [
+	"Answer aFlag as a dictionary writes it."
+
+	^ (Character value: aFlag) asString
+]

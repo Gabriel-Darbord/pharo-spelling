@@ -14,3 +14,9 @@ SpellingNoCompoundFinder >> compoundOf: aString [
 
 	^ nil
 ]
+
+{ #category : 'finding' }
+SpellingNoCompoundFinder >> compoundsOf: aString [
+
+	^ #(  )
+]

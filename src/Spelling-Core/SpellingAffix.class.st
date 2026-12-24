@@ -115,6 +115,20 @@ SpellingAffix >> description: aStringOrNil [
 ]
 
 { #category : 'accessing' }
+SpellingAffix >> fields [
+	"Answer my optional fields, such as `is:plural`, in the order of the file."
+
+	^ description ifNil: [ #(  ) ] ifNotNil: [ description substrings: String space , String tab ]
+]
+
+{ #category : 'accessing' }
+SpellingAffix >> fieldsIn: aFlagNotation [
+	"Answer my optional fields. Without one, my flag stands for them, as `fl:X`."
+
+	^ self fields ifEmpty: [ { ('fl:' , (aFlagNotation textOf: self flag)) } ]
+]
+
+{ #category : 'accessing' }
 SpellingAffix >> flag [
 
 	^ flag

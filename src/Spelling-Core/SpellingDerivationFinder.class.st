@@ -51,6 +51,27 @@ SpellingDerivationFinder >> allowsAlone: anEntry [
 	^ (self allows: anEntry) and: [ (anEntry hasFlag: rules needAffixFlag) not ]
 ]
 
+{ #category : 'testing' }
+SpellingDerivationFinder >> allowsDerivation: aDerivation [
+	"Answer whether I would find aDerivation in the word that it makes. The affixes are known to fit to the letters."
+
+	| prefix |
+	prefix := aDerivation prefix.
+	aDerivation isAffixed ifFalse: [ ^ self allowsAlone: aDerivation entry ].
+	aDerivation suffix ifNil: [ ^ (self allowsPrefix: prefix) and: [ self allowsLonePrefix: prefix of: aDerivation entry ] ].
+	(prefix isNil or: [ prefix crossesOver ]) ifFalse: [ ^ false ].
+	(aDerivation outerSuffix
+		 ifNil: [ prefix isNil or: [ self allowsPrefix: prefix ] ]
+		 ifNotNil: [ :outer | self allowsOuterSuffix: outer after: prefix ]) ifFalse: [ ^ false ].
+	^ self allowsSuffixesOf: aDerivation
+]
+
+{ #category : 'testing' }
+SpellingDerivationFinder >> allowsLonePrefix: aPrefix of: anEntry [
+
+	^ (anEntry hasFlag: aPrefix flag) and: [ (self needsSuffix: aPrefix) not ]
+]
+
 { #category : 'private' }
 SpellingDerivationFinder >> allowsOuterSuffix: aSuffix after: aPrefix [
 
@@ -76,6 +97,16 @@ SpellingDerivationFinder >> allowsSuffix: aSuffix after: aPrefix before: anOuter
 		   aPrefix isNil or: [ aPrefix continuations includes: rules needAffixFlag ] ]) not
 ]
 
+{ #category : 'testing' }
+SpellingDerivationFinder >> allowsSuffixesOf: aDerivation [
+
+	| entry partner |
+	entry := aDerivation entry.
+	partner := self partnerOf: aDerivation prefix before: aDerivation outerSuffix.
+	^ (self allowsSuffix: aDerivation suffix after: partner before: aDerivation outerSuffix) and: [
+		  (self allows: entry) and: [ self does: entry take: aDerivation suffix after: partner ] ]
+]
+
 { #category : 'finding' }
 SpellingDerivationFinder >> derivationsOf: aWord do: aBlock [
 	"Evaluate aBlock with each derivation of aWord, in the order of Hunspell."
@@ -84,11 +115,11 @@ SpellingDerivationFinder >> derivationsOf: aWord do: aBlock [
 	self affixedDerivationsOf: aWord do: aBlock
 ]
 
-{ #category : 'private' }
+{ #category : 'testing' }
 SpellingDerivationFinder >> derivationsOf: aStem prefix: aPrefix do: aBlock [
 	"Evaluate aBlock with the derivations of a word that has only a prefix."
 
-	((aPrefix continuations includes: rules needAffixFlag) or: [ self isCircumfix: aPrefix ]) ifTrue: [ ^ self ].
+	(self needsSuffix: aPrefix) ifTrue: [ ^ self ].
 	self entriesOf: aStem do: [ :entry |
 			(entry hasFlag: aPrefix flag) ifTrue: [
 					aBlock value: (SpellingDerivation
@@ -98,13 +129,12 @@ SpellingDerivationFinder >> derivationsOf: aStem prefix: aPrefix do: aBlock [
 							 outerSuffix: nil) ] ]
 ]
 
-{ #category : 'private' }
+{ #category : 'testing' }
 SpellingDerivationFinder >> derivationsOf: aWord prefix: aPrefix outerSuffix: anOuterSuffix do: aBlock [
-	"Evaluate aBlock with the derivations of a word from which a prefix and a last suffix are already taken off, and that has one more suffix. Both can be nil. When the last suffix asks for the prefix, the first suffix has nothing to do with it."
+	"Evaluate aBlock with the derivations of a word from which a prefix and a last suffix are already taken off, and that has one more suffix. Both can be nil."
 
 	| partner |
-	partner := (anOuterSuffix isNotNil and: [ aPrefix isNotNil and: [ anOuterSuffix continuations includes: aPrefix flag ] ])
-		           ifFalse: [ aPrefix ].
+	partner := self partnerOf: aPrefix before: anOuterSuffix.
 	rules suffixes suffixesOf: aWord do: [ :suffix |
 			(self allowsSuffix: suffix after: partner before: anOuterSuffix) ifTrue: [
 					(suffix stemOf: aWord) ifNotNil: [ :stem |
@@ -150,6 +180,20 @@ SpellingDerivationFinder >> isOnlyInside: anAffix [
 	"Answer whether anAffix is only for the inside of compound words."
 
 	^ anAffix continuations includes: rules compounds onlyInsideFlag
+]
+
+{ #category : 'testing' }
+SpellingDerivationFinder >> needsSuffix: aPrefix [
+
+	^ (aPrefix continuations includes: rules needAffixFlag) or: [ self isCircumfix: aPrefix ]
+]
+
+{ #category : 'testing' }
+SpellingDerivationFinder >> partnerOf: aPrefix before: anOuterSuffix [
+	"Answer the prefix that the first suffix has to do with, or nil. When the last suffix asks for the prefix, the first one has nothing to do with it."
+
+	^ (anOuterSuffix isNotNil and: [ aPrefix isNotNil and: [ anOuterSuffix continuations includes: aPrefix flag ] ]) ifFalse: [
+		  aPrefix ]
 ]
 
 { #category : 'finding' }

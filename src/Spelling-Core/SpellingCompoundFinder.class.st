@@ -209,12 +209,12 @@ SpellingCompoundFinder >> pairOf: aCollection and: aString after: aPattern by: a
 						 by: aFinder) ifTrue: [
 							| parts |
 							parts := aCollection copyWith: part.
-							(aFinder allowsAll: parts) ifTrue: [ ^ parts ] ] ] ].
+							(self takes: parts by: aFinder) ifTrue: [ ^ parts ] ] ] ].
 	(self isSimplifiedAfter: left text) ifFalse: [ ^ nil ].
 	aFinder lastPartsOf: left text last asString , aString after: aCollection do: [ :part |
 			| parts |
 			parts := aCollection copyWith: part.
-			(aFinder allowsAll: parts) ifTrue: [ ^ parts ] ].
+			(self takes: parts by: aFinder) ifTrue: [ ^ parts ] ].
 	^ nil
 ]
 
@@ -274,4 +274,11 @@ SpellingCompoundFinder >> stopsAt: aString after: anotherString by: aFinder [
 	"Answer whether aString is a forbidden last part, so that no other cut is worth a try. A capital that cannot stand at the joint is seen before."
 
 	^ (self hasRefusedCapital: anotherString before: aString by: aFinder) not and: [ aFinder isForbiddenAtEnd: aString ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> takes: aCollection by: aFinder [
+	"Answer whether the search ends with these parts."
+
+	^ aFinder allowsAll: aCollection
 ]

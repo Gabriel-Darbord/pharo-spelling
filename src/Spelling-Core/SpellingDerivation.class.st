@@ -112,3 +112,12 @@ SpellingDerivation >> suffix [
 
 	^ suffix
 ]
+
+{ #category : 'accessing' }
+SpellingDerivation >> suffixes [
+	"Answer my suffixes, the one next to the stem first."
+
+	^ {
+		  suffix.
+		  outerSuffix } copyWithout: nil
+]

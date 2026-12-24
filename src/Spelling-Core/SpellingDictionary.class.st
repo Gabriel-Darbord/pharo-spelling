@@ -24,7 +24,9 @@ Class {
 		'format',
 		'problems',
 		'checker',
-		'suggester'
+		'suggester',
+		'analyzer',
+		'inflector'
 	],
 	#category : 'Spelling-Core-Model',
 	#package : 'Spelling-Core',
@@ -66,10 +68,60 @@ SpellingDictionary >> accepts: aString [
 	^ self checker accepts: aString
 ]
 
+{ #category : 'analysing' }
+SpellingDictionary >> analysesOf: aString [
+	"Answer how the dictionary explains aString, as a collection of SpellingAnalysis. A wrong word has none."
+
+	^ self analyzer analysesOf: aString
+]
+
+{ #category : 'private' }
+SpellingDictionary >> analyzer [
+
+	^ analyzer ifNil: [
+			  analyzer := SpellingAnalyzer
+				              rules: rules
+				              words: words
+				              checker: self checker
+				              notation: format notation ]
+]
+
 { #category : 'private' }
 SpellingDictionary >> checker [
 
 	^ checker ifNil: [ checker := SpellingChecker rules: rules words: words ]
+]
+
+{ #category : 'analysing' }
+SpellingDictionary >> formsOf: aString [
+	"Answer all words that the dictionary makes of the stems of aString. In some languages these are millions: then use #formsOf:do: or #formsOf:like:."
+
+	^ self inflector formsOf: aString
+]
+
+{ #category : 'analysing' }
+SpellingDictionary >> formsOf: aString do: aBlock [
+	"Evaluate aBlock with each word that the dictionary makes of the stems of aString. The same word can come more than once."
+
+	self inflector formsOf: aString do: aBlock
+]
+
+{ #category : 'analysing' }
+SpellingDictionary >> formsOf: aString like: anotherString [
+	"Answer the forms of aString that are made as anotherString is made of its stem: of `drink` like `eaten`, that is `drunk`."
+
+	^ self inflector formsOf: aString like: anotherString
+]
+
+{ #category : 'private' }
+SpellingDictionary >> inflector [
+
+	^ inflector ifNil: [
+			  inflector := SpellingInflector
+				               rules: rules
+				               words: words
+				               analyzer: self analyzer
+				               checker: self checker ]
 ]
 
 { #category : 'initialization' }
@@ -114,6 +166,13 @@ SpellingDictionary >> readWords: aByteArray named: aString [
 SpellingDictionary >> rules [
 
 	^ rules
+]
+
+{ #category : 'analysing' }
+SpellingDictionary >> stemsOf: aString [
+	"Answer the stems of aString. A word with several meanings can have several: `saw` is the stem of a tool and a form of `see`."
+
+	^ ((self analysesOf: aString) collect: [ :each | each stem ] as: OrderedCollection) removeDuplicates asArray
 ]
 
 { #category : 'private' }
