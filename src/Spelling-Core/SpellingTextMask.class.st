@@ -3,7 +3,7 @@ I hide the parts of a text that are not written in a language: addresses, names 
 
 ```smalltalk
 SpellingTextMask hide: 'See `x := 3` at https://pharo.org now'.
-""""'See          at                   now'""""
+""'See          at                   now'""
 ```
 
 Code is what Markdown marks as code, with one or three backquotes, and what has the signs of a program, such as `my_name`, `Class>>selector` or `#selector`.

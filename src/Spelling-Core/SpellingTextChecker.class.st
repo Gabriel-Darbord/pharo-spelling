@@ -4,9 +4,9 @@ I find the wrong words of a text.
 ```smalltalk
 | mistake |
 mistake := (aDictionary mistakesIn: 'The quick brwon fox') first.
-mistake text. """"'brwon'""""
-mistake start. """"11""""
-mistake suggestions. """"#('brown')""""
+mistake text. ""'brwon'""
+mistake start. ""11""
+mistake suggestions. ""#('brown')""
 ```
 
 Not every word that the dictionary refuses is a mistake. A word with a digit, such as `utf8`, and a word with a capital after a small letter, such as `fileName`, are names of something. I do not report them, and no fillers such as `xxxxx`.

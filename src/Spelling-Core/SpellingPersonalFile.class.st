@@ -11,7 +11,7 @@ blog/dog
 
 ```smalltalk
 aDictionary usePersonalFile: 'words.txt'.
-aDictionary add: 'Pharo'. """"The file is written now.""""
+aDictionary add: 'Pharo'. ""The file is written now.""
 ```
 "
 Class {

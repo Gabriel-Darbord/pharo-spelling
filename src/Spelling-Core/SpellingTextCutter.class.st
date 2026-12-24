@@ -5,7 +5,7 @@ A word is made of letters, digits, and the characters of WORDCHARS in the affix 
 
 ```smalltalk
 ((SpellingTextCutter rules: aDictionary rules) wordsIn: 'It''s 5 o''clock.') collect: [ :each | each text ].
-""""#('It''s' 'o''clock')""""
+""#('It''s' 'o''clock')""
 ```
 "
 Class {

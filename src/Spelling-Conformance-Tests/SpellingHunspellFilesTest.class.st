@@ -16,14 +16,23 @@ Class {
 { #category : 'running' }
 SpellingHunspellFilesTest >> folder [
 
-	^ ((OSEnvironment current at: 'HUNSPELL_TESTS' ifAbsent: [ '' ]) ifEmpty: [ 'external/hunspell/tests' ]) asFileReference
+	^ (self folderName ifEmpty: [ 'external/hunspell/tests' ]) asFileReference
+]
+
+{ #category : 'running' }
+SpellingHunspellFilesTest >> folderName [
+	"Answer the name that the environment gives, or an empty string."
+
+	^ OSEnvironment current at: 'HUNSPELL_TESTS' ifAbsent: [ '' ]
 ]
 
 { #category : 'running' }
 SpellingHunspellFilesTest >> setUp [
+	"A folder that somebody named and that does not exist is a mistake, so the tests fail then."
 
 	super setUp.
-	self folder exists ifFalse: [ self skip: 'The test files of Hunspell are not here.' ].
+	(self folderName isEmpty and: [ self folder exists not ]) ifTrue: [ self skip: 'The test files of Hunspell are not here.' ].
+	self assert: self folder exists.
 	files := SpellingHunspellFiles in: self folder
 ]
 
