@@ -107,6 +107,13 @@ SpellingAskedWord >> isInSmallLetters: aForm [
 ]
 
 { #category : 'testing' }
+SpellingAskedWord >> isMixed [
+	"Answer whether I hold a capital after a small letter, or some capitals and some small letters."
+
+	^ kind = #mixed or: [ kind = #mixedCapitalized ]
+]
+
+{ #category : 'testing' }
 SpellingAskedWord >> isMixedCapitalized [
 	"Answer whether I have capitals inside, and one at the start."
 

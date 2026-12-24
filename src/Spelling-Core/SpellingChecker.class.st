@@ -11,7 +11,8 @@ Class {
 		'words',
 		'finder',
 		'compoundFinder',
-		'hyphenChecker'
+		'hyphenChecker',
+		'simpleSuggester'
 	],
 	#category : 'Spelling-Core-Checking',
 	#package : 'Spelling-Core',
@@ -140,6 +141,18 @@ SpellingChecker >> isForbidden: aString [
 	^ (words at: aString) isNotNil and: [ (words at: aString) hasFlag: rules forbiddenFlag ]
 ]
 
+{ #category : 'private' }
+SpellingChecker >> isMistake: aString parts: parts [
+	"Answer whether aString, a compound of three words or more, is rather a simple word with one mistake of typing. Such long compounds are often made up by chance. A number such as `112-es` is not looked at."
+
+	| list |
+	parts size < 3 ifTrue: [ ^ false ].
+	('-0123456789' includes: aString first) ifTrue: [ ^ false ].
+	list := SpellingSuggestionList new.
+	simpleSuggester copy suggestFor: aString into: list.
+	^ list isNotEmpty
+]
+
 { #category : 'testing' }
 SpellingChecker >> isNumber: aString [
 	"Answer whether aString is made of digits, with single dots, commas or hyphens between them."
@@ -162,6 +175,7 @@ SpellingChecker >> setRules: aRules words: aWordTable [
 	words := aWordTable.
 	finder := SpellingDerivationFinder rules: rules words: words.
 	compoundFinder := self compoundFinderBeforeHyphen: false.
+	simpleSuggester := SpellingTypingSuggester rules: rules judge: (SpellingWordJudge rules: rules words: words).
 	hyphenChecker := self.
 	rules isHungarian ifTrue: [ hyphenChecker := self copy beBeforeHyphen ]
 ]
@@ -201,7 +215,7 @@ SpellingChecker >> verdictOn: aForm for: anAskedWord ifRefused: aBlock [
 			(anAskedWord allows: parts first entry as: aForm) ifFalse: [
 					aBlock value.
 					^ nil ].
-			(self allowsCaseOf: anAskedWord withParts: parts) ifTrue: [ ^ true ] ].
+			((self allowsCaseOf: anAskedWord withParts: parts) and: [ (self isMistake: form parts: parts) not ]) ifTrue: [ ^ true ] ].
 	^ nil
 ]
 

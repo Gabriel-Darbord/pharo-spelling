@@ -23,6 +23,15 @@ SpellingTestCase >> assert: aDictionary accepts: aCollection refuses: anotherCol
 	anotherCollection do: [ :each | self deny: (aDictionary accepts: (self text: each)) description: [ each , ' is accepted' ] ]
 ]
 
+{ #category : 'asserting' }
+SpellingTestCase >> assert: aDictionary for: aString suggests: aCollection [
+	"The words are written as for text:."
+
+	self
+		assert: (aDictionary suggestionsFor: (self text: aString)) asArray
+		equals: (aCollection collect: [ :each | self text: each ])
+]
+
 { #category : 'building' }
 SpellingTestCase >> dictionaryWithRules: aCollection words: anotherCollection [
 	"Answer a dictionary in UTF-8 from the lines of its two files. The count of the words is added."

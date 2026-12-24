@@ -23,7 +23,8 @@ Class {
 		'words',
 		'format',
 		'problems',
-		'checker'
+		'checker',
+		'suggester'
 	],
 	#category : 'Spelling-Core-Model',
 	#package : 'Spelling-Core',
@@ -113,6 +114,21 @@ SpellingDictionary >> readWords: aByteArray named: aString [
 SpellingDictionary >> rules [
 
 	^ rules
+]
+
+{ #category : 'private' }
+SpellingDictionary >> suggester [
+
+	^ suggester ifNil: [ suggester := SpellingSuggester rules: rules words: words checker: self checker ]
+]
+
+{ #category : 'suggesting' }
+SpellingDictionary >> suggestionsFor: aString [
+	"Answer right words that aString can stand for, the best first. Answer nothing when aString is right."
+
+	^ (self accepts: aString)
+		  ifTrue: [ #(  ) ]
+		  ifFalse: [ self suggester suggestionsFor: aString ]
 ]
 
 { #category : 'accessing' }

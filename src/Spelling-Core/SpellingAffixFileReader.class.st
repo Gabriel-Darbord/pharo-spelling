@@ -161,11 +161,7 @@ SpellingAffixFileReader >> addPattern: anArray [
 { #category : 'tables' }
 SpellingAffixFileReader >> addPhoneticRule: anArray [
 
-	self pairIn: anArray do: [ :text :sound |
-			self suggestions phonetics add: (SpellingPhoneticRule new
-					 text: text;
-					 replacement: (sound copyWithout: $_);
-					 yourself) ]
+	self pairIn: anArray do: [ :text :sound | self suggestions phonetics add: (SpellingPhoneticRule from: text to: sound) ]
 ]
 
 { #category : 'tables' }

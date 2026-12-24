@@ -101,6 +101,13 @@ SpellingEntry >> printOn: aStream [
 		nextPut: $)
 ]
 
+{ #category : 'accessing' }
+SpellingEntry >> pronunciations [
+	"Answer the `ph:` fields: how the word sounds, or how it is often written wrong."
+
+	^ (self fieldsNamed: 'ph:') reject: [ :each | each isEmpty ]
+]
+
 { #category : 'initialization' }
 SpellingEntry >> setWord: aString flags: aFlagSet description: aStringOrNil [
 

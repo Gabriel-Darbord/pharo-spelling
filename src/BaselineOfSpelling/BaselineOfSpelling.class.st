@@ -2,6 +2,7 @@
 I load Spelling.
 
 - `Core` checks words, suggests, and finds stems and forms. It depends on nothing outside of Pharo.
+- `Conformance` compares the answers with those of Hunspell: with its test files, and with the program.
 - `Tests` adds the tests.
 
 ```smalltalk
@@ -25,10 +26,12 @@ BaselineOfSpelling >> baseline: spec [
 	spec for: #common do: [
 		spec
 			package: 'Spelling-Core';
+			package: 'Spelling-Conformance' with: [ spec requires: #( 'Spelling-Core' ) ];
 			package: 'Spelling-Tests' with: [ spec requires: #( 'Spelling-Core' ) ].
 		spec
 			group: 'Core' with: #( 'Spelling-Core' );
-			group: 'Tests' with: #( 'Spelling-Tests' );
+			group: 'Conformance' with: #( 'Core' 'Spelling-Conformance' );
+			group: 'Tests' with: #( 'Core' 'Spelling-Tests' );
 			group: 'default' with: #( 'Core' );
-			group: 'all' with: #( 'Core' 'Tests' ) ]
+			group: 'all' with: #( 'Core' 'Conformance' 'Tests' ) ]
 ]

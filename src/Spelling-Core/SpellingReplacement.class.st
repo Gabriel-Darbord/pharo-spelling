@@ -16,6 +16,18 @@ Class {
 }
 
 { #category : 'instance creation' }
+SpellingReplacement class >> for: aWord pronounced: aString [
+	"Answer the replacement of a `ph:` field. It writes aWord, or, with `wrong->right`, what follows the arrow. In `prity*` for `pretty`, both lose their last letter, so that `pritier` is corrected too."
+
+	| arrow |
+	arrow := aString findString: '->'.
+	arrow > 1 ifTrue: [ ^ self replace: (aString first: arrow - 1) by: (aString allButFirst: arrow + 1) ].
+	^ (aString size > 2 and: [ aString last = $* and: [ aWord size > 1 ] ])
+		  ifTrue: [ self replace: (aString allButLast: 2) by: aWord allButLast ]
+		  ifFalse: [ self replace: aString by: aWord ]
+]
+
+{ #category : 'instance creation' }
 SpellingReplacement class >> from: aString to: anotherString [
 	"Answer the replacement written as in REP."
 
@@ -30,6 +42,17 @@ SpellingReplacement class >> from: aString to: anotherString [
 		  replacement: (anotherString copyReplaceAll: '_' with: ' ');
 		  atStart: atStart;
 		  atEnd: atEnd;
+		  yourself
+]
+
+{ #category : 'instance creation' }
+SpellingReplacement class >> replace: aString by: anotherString [
+
+	^ self new
+		  text: aString;
+		  replacement: anotherString;
+		  atStart: false;
+		  atEnd: false;
 		  yourself
 ]
 

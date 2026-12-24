@@ -54,11 +54,12 @@ SpellingCompoundPartFinder >> allowsPrefix: aPrefix [
 
 { #category : 'private' }
 SpellingCompoundPartFinder >> allowsSuffix: aSuffix after: aPrefix before: anOuterSuffix [
-	"At the end of the word, a suffix that is only for the inside needs a prefix before the stem, or must add nothing."
+	"At the end of the word, a suffix that is only for the inside needs a prefix before the stem, or must add nothing. One that forbids compounds can stand there only as the last suffix."
 
 	isLast ifFalse: [
 			^ (anOuterSuffix isNotNil or: [ self allowsInside: aSuffix ]) and: [
 				  super allowsSuffix: aSuffix after: aPrefix before: anOuterSuffix ] ].
+	(anOuterSuffix isNotNil and: [ aSuffix continuations includes: rules compounds forbidFlag ]) ifTrue: [ ^ false ].
 	^ (aPrefix isNotNil or: [ aSuffix text isEmpty or: [ (self isOnlyInside: aSuffix) not ] ]) and: [
 		  super allowsSuffix: aSuffix after: aPrefix before: anOuterSuffix ]
 ]

@@ -28,6 +28,14 @@ SpellingWordFileReader >> addEntry: anEntry [
 		(SpellingEntry word: capitalized flags: (anEntry flags copyWith: SpellingFlagSet forCapitals) description: anEntry description)
 ]
 
+{ #category : 'reading' }
+SpellingWordFileReader >> addReplacementsOf: anEntry [
+	"A `ph:` field names a common mistake for the word. It works as a line of REP."
+
+	anEntry pronunciations do: [ :each |
+		rules suggestions replacements add: (SpellingReplacement for: anEntry word pronounced: each) ]
+]
+
 { #category : 'private' }
 SpellingWordFileReader >> entryIn: aString description: anotherString [
 	"Answer the entry of a word with its flags, or nil when there is no word."
@@ -57,7 +65,7 @@ SpellingWordFileReader >> readFirstLine: aString [
 	self readLine: aString
 ]
 
-{ #category : 'private' }
+{ #category : 'reading' }
 SpellingWordFileReader >> readLine: aString [
 
 	| index |
@@ -66,7 +74,8 @@ SpellingWordFileReader >> readLine: aString [
 	(self
 		 entryIn: (aString first: index - 1) trimRight
 		 description: (format descriptionIn: (aString copyFrom: index to: aString size) trimBoth)) ifNotNil: [ :entry |
-		self addEntry: entry ]
+			self addEntry: entry.
+			self addReplacementsOf: entry ]
 ]
 
 { #category : 'private' }

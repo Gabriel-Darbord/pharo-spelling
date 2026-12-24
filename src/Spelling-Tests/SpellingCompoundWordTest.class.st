@@ -37,6 +37,27 @@ SpellingCompoundWordTest >> testCapitalOfLastPart [
 ]
 
 { #category : 'tests' }
+SpellingCompoundWordTest >> testFormThatIsNoPart [
+	"A form with COMPOUNDFORBIDFLAG is no part of a compound word when another part or a second suffix follows it."
+
+	| dictionary |
+	dictionary := self
+		              dictionaryWithRules:
+		              #( 'COMPOUNDFLAG C' 'COMPOUNDMIN 3' 'COMPOUNDFORBIDFLAG F' 'SFX A Y 1' 'SFX A 0 ing/FB .' 'SFX B Y 1' 'SFX B 0 s .' )
+		              words: #( 'paint/CA' 'house/C' ).
+	self assert: dictionary accepts: #( 'housepaint' 'painting' 'paintings' ) refuses: #( 'paintinghouse' 'housepaintings' )
+]
+
+{ #category : 'tests' }
+SpellingCompoundWordTest >> testLongCompoundWithMistake [
+	"A compound of three words is refused when a simple word is one mistake away."
+
+	| dictionary |
+	dictionary := self dictionaryWithRules: #( 'COMPOUNDFLAG C' 'COMPOUNDMIN 2' ) words: #( 'ab/C' 'cd/C' 'ef/C' 'abcdfe' ).
+	self assert: dictionary accepts: #( 'abcd' 'efcdab' ) refuses: #( 'abcdef' )
+]
+
+{ #category : 'tests' }
 SpellingCompoundWordTest >> testLongWordTakesLittleTime [
 	"Without a memory of the ends that lead to nothing, this word takes longer than anyone can wait."
 

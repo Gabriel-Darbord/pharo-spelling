@@ -35,6 +35,9 @@ SpellingSuggestionRules >> initialize [
 	keyboard := 'qwertyuiop|asdfghjkl|zxcvbnm'.
 	triedCharacters := ''.
 	splitsWords := true.
+	maximumCompounds := 3.
+	maximumSimilarWords := 4.
+	maximumDifference := 5.
 	keepsDots := onlyMaximumDifference := false.
 	replacements := OrderedCollection new.
 	phonetics := OrderedCollection new.
