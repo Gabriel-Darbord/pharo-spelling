@@ -133,7 +133,7 @@ SpellingTextMask >> isCall: aString [
 SpellingTextMask >> isCode: aString [
 	"Answer whether aString has a sign that programs use and that sentences do not."
 
-	(#( $_ $= $< $> $| $^ $# ) anySatisfy: [ :each | aString includes: each ]) ifTrue: [
+	(aString includesAny: '_=<>|^#') ifTrue: [
 		^ aString anySatisfy: [ :each | each isLetter ] ].
 	^ #( '->' ':=' '::' ) anySatisfy: [ :each | aString includesSubstring: each ]
 ]

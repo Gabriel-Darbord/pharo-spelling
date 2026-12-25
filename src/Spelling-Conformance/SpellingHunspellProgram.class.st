@@ -45,7 +45,7 @@ SpellingHunspellProgram >> answersFor: aCollection with: anAffixFile [
 	self run: anAffixFile asFileReference on: input to: output.
 	^ output readStreamDo: [ :stream |
 			  stream nextLine.
-			  aCollection collect: [ :each | self nextAnswerFrom: stream ] ]
+			  aCollection collect: [ :each | self nextAnswerFor: each from: stream ] ]
 ]
 
 { #category : 'asking' }
@@ -56,14 +56,14 @@ SpellingHunspellProgram >> deleteFiles [
 ]
 
 { #category : 'asking' }
-SpellingHunspellProgram >> nextAnswerFrom: aStream [
-	"The first letter of a line says what the program thinks. An empty line ends the answer to a word."
+SpellingHunspellProgram >> nextAnswerFor: aWord from: aStream [
+	"The first letter of a line says what the program thinks: `*` and others for a right word, `#` for a wrong one, and `& word count place: one, two` for a wrong one with suggestions. An empty line ends the answer to a word."
 
 	| line answer |
 	answer := true -> #(  ).
 	[ (line := aStream nextLine) isEmptyOrNil ] whileFalse: [
 			line first = $# ifTrue: [ answer := false -> #(  ) ].
-			line first = $& ifTrue: [ answer := false -> (', ' split: (line copyAfter: $:) trimLeft) asArray ] ].
+			line first = $& ifTrue: [ answer := false -> (', ' split: ((line allButFirst: aWord size + 3) copyAfter: $:) trimLeft) asArray ] ].
 	^ answer
 ]
 
