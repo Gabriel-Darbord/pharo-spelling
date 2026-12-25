@@ -137,14 +137,6 @@ SpellingSimilarWordFinder >> index [
 ]
 
 { #category : 'private' }
-SpellingSimilarWordFinder >> isName: anEntry [
-	"Answer whether anEntry has a capital first letter and small ones, and nothing says that it can stand for a word in small letters: neither a pronunciation of its own, nor PHONE, nor the German language, where most nouns are so."
-
-	^ (rules casing kindOf: anEntry word) = #capitalized and: [
-		  rules language ~= 'de' and: [ rules suggestions phonetics isEmpty and: [ anEntry pronunciations isEmpty ] ] ]
-]
-
-{ #category : 'private' }
 SpellingSimilarWordFinder >> isUseless: aForm after: aList [
 	"Answer whether aForm adds nothing to the suggestions. One that holds an earlier suggestion, such as its plural, is left out. One that is found by its `ph:` field counts only when it is the first suggestion, or when an earlier suggestion is this field."
 
@@ -179,11 +171,10 @@ SpellingSimilarWordFinder >> nearFormsOf: aString with: aSimilarity withNames: a
 	| limit forms |
 	limit := aSimilarity roughLimit.
 	forms := OrderedCollection new.
-	(self index entriesNear: aString atMost: self class maximumStems) do: [ :entry |
-			(aBoolean or: [ (self isName: entry) not ]) ifTrue: [
-					self similarFormsOf: entry like: aString do: [ :form |
-							form measure: [ :each | aSimilarity roughScoreOf: each ].
-							((form text size - aString size) abs <= 4 and: [ form score > limit ]) ifTrue: [ forms add: form ] ] ] ].
+	(self index entriesNear: aString withNames: aBoolean atMost: self class maximumStems) do: [ :entry |
+			self similarFormsOf: entry like: aString do: [ :form |
+					form measure: [ :each | aSimilarity roughScoreOf: each ].
+					((form text size - aString size) abs <= 4 and: [ form score > limit ]) ifTrue: [ forms add: form ] ] ].
 	^ (self sorted: forms) first: (forms size min: self class maximumForms)
 ]
 

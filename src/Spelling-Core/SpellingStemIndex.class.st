@@ -3,11 +3,12 @@ I find the stems of a dictionary that share the most parts with a word, or that 
 
 A search compares the word with all stems at once, by the lists of a SpellingTextIndex. I am built at the first search, because a program that only checks words does not need me.
 
-	(SpellingStemIndex rules: aDictionary rules words: aDictionary words) entriesNear: 'permanant' atMost: 100
+	(SpellingStemIndex rules: aDictionary rules words: aDictionary words) entriesNear: 'permanant' withNames: false atMost: 100
 
 Slots:
 - entries: the entries that can be suggested.
 - stems: their words in small letters.
+- names: the numbers of the entries that are names. A search can leave them out.
 - spellings: the index of the stems.
 - pronounced, pronunciations: the numbers of the entries with a `ph:` field, and the index of these fields.
 - phoneticTable, phoneticCodes: the lines of PHONE, and the index of the codes that they give to the stems. Both are nil without PHONE.
@@ -22,7 +23,8 @@ Class {
 		'pronounced',
 		'pronunciations',
 		'phoneticTable',
-		'phoneticCodes'
+		'phoneticCodes',
+		'names'
 	],
 	#category : 'Spelling-Core-Suggesting',
 	#package : 'Spelling-Core',
@@ -47,10 +49,13 @@ SpellingStemIndex >> commonStartOf: aString and: anotherString [
 ]
 
 { #category : 'searching' }
-SpellingStemIndex >> entriesNear: aString atMost: anInteger [
-	"Answer the entries with the best scores."
+SpellingStemIndex >> entriesNear: aString withNames: aBoolean atMost: anInteger [
+	"Answer the entries with the best scores. aBoolean says whether names count, or leave their places to other words."
 
-	^ (self numbersOfBest: anInteger in: (self scoresFor: aString)) collect: [ :index | entries at: index ]
+	| scores |
+	scores := self scoresFor: aString.
+	aBoolean ifFalse: [ names do: [ :index | scores at: index put: 0 ] ].
+	^ (self numbersOfBest: anInteger in: scores) collect: [ :index | entries at: index ]
 ]
 
 { #category : 'searching' }
@@ -82,6 +87,14 @@ SpellingStemIndex >> isHidden: anEntry for: aRules [
 ]
 
 { #category : 'private' }
+SpellingStemIndex >> isName: anEntry for: aRules [
+	"Answer whether anEntry has a capital first letter and small ones, and nothing says that it can stand for a word in small letters: neither a pronunciation of its own, nor PHONE, nor the German language, where most nouns are so."
+
+	^ (aRules casing kindOf: anEntry word) = #capitalized and: [
+		  aRules language ~= 'de' and: [ aRules suggestions phonetics isEmpty and: [ anEntry pronunciations isEmpty ] ] ]
+]
+
+{ #category : 'private' }
 SpellingStemIndex >> isTooFar: aStem from: aString [
 
 	^ (aStem size - aString size) abs > 4
@@ -107,7 +120,9 @@ SpellingStemIndex >> numbersOfBest: anInteger in: scores [
 
 	| limit left |
 	limit := self limitFor: anInteger in: scores.
-	left := anInteger - (scores count: [ :each | each > limit ]).
+	left := limit = 0
+		        ifTrue: [ 0 ]
+		        ifFalse: [ anInteger - (scores count: [ :each | each > limit ]) ].
 	^ Array streamContents: [ :stream |
 			  scores doWithIndex: [ :score :index |
 					  score > limit ifTrue: [ stream nextPut: index ].
@@ -158,6 +173,7 @@ SpellingStemIndex >> setRules: aRules words: aWordTable [
 	entries := Array streamContents: [ :stream |
 		           aWordTable do: [ :each | (self isHidden: each for: aRules) ifFalse: [ stream nextPut: each ] ] ].
 	stems := entries collect: [ :each | self smallFormOf: each word with: casing ].
+	names := (1 to: entries size) select: [ :index | self isName: (entries at: index) for: aRules ].
 	spellings := SpellingTextIndex on: stems.
 	self setPronunciationsWith: casing.
 	aRules suggestions phonetics ifNotEmpty: [ :phonetics |

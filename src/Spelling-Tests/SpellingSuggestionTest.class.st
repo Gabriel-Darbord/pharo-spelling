@@ -58,6 +58,16 @@ SpellingSuggestionTest >> testLetterCase [
 ]
 
 { #category : 'tests' }
+SpellingSuggestionTest >> testManySimilarNames [
+	"Names do not take the places of other words, when a word in small letters asks for similar ones."
+
+	| names |
+	names := (1 to: 150) collect: [ :index |
+		         'Kelmor' , (String with: (Character value: 97 + (index // 26)) with: (Character value: 97 + (index \\ 26))) ].
+	self assert: (self dictionaryWithRules: #(  ) words: names , #( 'kelmers' )) for: 'kelmor' suggests: #( 'kelmers' )
+]
+
+{ #category : 'tests' }
 SpellingSuggestionTest >> testMissingSpace [
 
 	| dictionary |
