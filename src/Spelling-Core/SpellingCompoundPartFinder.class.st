@@ -1,0 +1,177 @@
+"
+I find the derivations of a word that is a part of a compound word. One instance of me looks for the first parts, one for the middle parts and one for the last parts, because the dictionary has a flag for each place.
+
+At the edges of the compound word every affix is allowed: a prefix on the first part, a suffix on the last part. Inside, an affix needs the flag of `COMPOUNDPERMITFLAG`.
+"
+Class {
+	#name : 'SpellingCompoundPartFinder',
+	#superclass : 'SpellingDerivationFinder',
+	#instVars : [
+		'roleFlag',
+		'isLast',
+		'roleFlags'
+	],
+	#category : 'Spelling-Core-Checking',
+	#package : 'Spelling-Core',
+	#tag : 'Checking'
+}
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> affixedDerivationOf: aString [
+	"Answer the first derivation with an affix, or nil. The flag of all places goes before the flag of my place."
+
+	roleFlags ifEmpty: [ ^ nil ].
+	isLast ifTrue: [
+			roleFlags do: [ :flag | self affixedDerivationsOf: aString do: [ :each | (each hasFlag: flag) ifTrue: [ ^ each ] ] ].
+			^ nil ].
+	self prefixedDerivationsOf: aString do: [ :each | (each hasFlag: roleFlags first) ifTrue: [ ^ each ] ].
+	roleFlags do: [ :flag |
+			(self suffixedDerivationOf: aString withFlag: flag) ifNotNil: [ :each |
+				(flag ~= roleFlag and: [ self isForTheEnd: each suffix ]) ifFalse: [ ^ each ] ] ].
+	self prefixedDerivationsOf: aString do: [ :each | (each hasFlag: roleFlags last) ifTrue: [ ^ each ] ].
+	^ nil
+]
+
+{ #category : 'testing' }
+SpellingCompoundPartFinder >> allows: anEntry [
+
+	^ true
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> allowsInside: anAffix [
+	"Answer whether anAffix can stand between two parts."
+
+	^ (anAffix continuations includes: rules compounds permitFlag) and: [
+		  (anAffix continuations includes: rules compounds forbidFlag) not ]
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> allowsPrefix: aPrefix [
+
+	^ isLast not or: [ self allowsInside: aPrefix ]
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> allowsSuffix: aSuffix after: aPrefix before: anOuterSuffix [
+	"At the end of the word, a suffix that is only for the inside needs a prefix before the stem, or must add nothing. One that forbids compounds can stand there only as the last suffix."
+
+	isLast ifFalse: [
+			^ (anOuterSuffix isNotNil or: [ self allowsInside: aSuffix ]) and: [
+				  super allowsSuffix: aSuffix after: aPrefix before: anOuterSuffix ] ].
+	(anOuterSuffix isNotNil and: [ aSuffix continuations includes: rules compounds forbidFlag ]) ifTrue: [ ^ false ].
+	^ (aPrefix isNotNil or: [ aSuffix text isEmpty or: [ (self isOnlyInside: aSuffix) not ] ]) and: [
+		  super allowsSuffix: aSuffix after: aPrefix before: anOuterSuffix ]
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> canStandHere: anEntry [
+	"Answer whether anEntry has a flag for my place."
+
+	^ roleFlags anySatisfy: [ :flag | anEntry hasFlag: flag ]
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> entryAsWritten: anEntry [
+	"Among homonyms, the first one with the right role is the part."
+
+	anEntry homonymsDo: [ :each | ((self canStandHere: each) and: [ (each hasFlag: rules needAffixFlag) not ]) ifTrue: [ ^ each ] ].
+	^ nil
+]
+
+{ #category : 'testing' }
+SpellingCompoundPartFinder >> isAllowedHere: anAffix before: anOuterSuffix [
+	"An affix that is only for the inside of compound words can stand here, but not before a second suffix."
+
+	^ anOuterSuffix isNil or: [ (self isOnlyInside: anAffix) not ]
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> isForTheEnd: aSuffix [
+	"A suffix with the flag of the last part does not stand at another place, unless it has the flag of that place too."
+
+	^ (aSuffix continuations includes: rules compounds endFlag) and: [ (aSuffix continuations includes: roleFlag) not ]
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> isForbidden: aString [
+	"Answer whether the entry that aString is at my place is a forbidden word, or only for words in capitals."
+
+	| entry |
+	entry := words at: aString.
+	entry ifNil: [ ^ false ].
+	entry := self entryAsWritten: entry.
+	^ entry isNotNil and: [ self isUnusable: entry ]
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> isForbiddenInside: anEntry [
+	"Answer whether anEntry can only be the last part."
+
+	^ anEntry hasFlag: rules compounds forbidFlag
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> isUnusable: anEntry [
+	"Answer whether anEntry is a forbidden word, or a form that is only for words in capitals."
+
+	^ anEntry isForCapitals or: [ anEntry hasFlag: rules forbiddenFlag ]
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> partOf: aString [
+	"Answer the part that aString is at my place of a compound word, or nil. The first explanation decides, as in Hunspell."
+
+	| entry derivation |
+	entry := words at: aString.
+	entry ifNotNil: [
+			(self isForbiddenInside: entry) ifTrue: [ ^ nil ].
+			entry := self entryAsWritten: entry ].
+	derivation := entry ifNil: [ self affixedDerivationOf: aString ] ifNotNil: [ SpellingDerivation entry: entry ].
+	^ (derivation isNil or: [ self refuses: derivation ]) ifFalse: [ SpellingCompoundPart text: aString derivation: derivation ]
+]
+
+{ #category : 'finding' }
+SpellingCompoundPartFinder >> partOf: aString derivation: aDerivation do: aBlock [
+
+	(self refuses: aDerivation) ifFalse: [ aBlock value: (SpellingCompoundPart text: aString derivation: aDerivation) ]
+]
+
+{ #category : 'finding' }
+SpellingCompoundPartFinder >> partsOf: aString do: aBlock [
+	"Evaluate aBlock with the entry that aString is at my place of a compound word, and then with the first way to make it with affixes."
+
+	| entry |
+	entry := (words at: aString) ifNotNil: [ :first | self entryAsWritten: first ].
+	entry ifNotNil: [ self partOf: aString derivation: (SpellingDerivation entry: entry) do: aBlock ].
+	(self affixedDerivationOf: aString) ifNotNil: [ :derivation | self partOf: aString derivation: derivation do: aBlock ]
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> refuses: aDerivation [
+
+	^ (self isUnusable: aDerivation entry) or: [ isLast not and: [ aDerivation isContinuedBy: rules compounds forbidFlag ] ]
+]
+
+{ #category : 'initialization' }
+SpellingCompoundPartFinder >> setRoleFlag: aFlag isLast: aBoolean [
+
+	roleFlag := aFlag.
+	roleFlags := {
+		             rules compounds anywhereFlag.
+		             aFlag } copyWithout: nil.
+	isLast := aBoolean
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> suffixedDerivationOf: aString withFlag: aFlag [
+
+	self
+		derivationsOf: aString
+		prefix: nil
+		outerSuffix: nil
+		do: [ :each | (each hasFlag: aFlag) ifTrue: [ ^ each ] ].
+	rules compounds allowsMoreSuffixes ifTrue: [
+		self twiceSuffixedDerivationsOf: aString prefix: nil do: [ :each | (each hasFlag: aFlag) ifTrue: [ ^ each ] ] ].
+	^ nil
+]
