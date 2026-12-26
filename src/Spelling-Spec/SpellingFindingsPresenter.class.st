@@ -1,5 +1,5 @@
 "
-I show the wrong words that a SpellingPharoChecker found. For the selected word I show its line and the suggestions.
+I show the wrong words that a SpellingPharoChecker found. For the selected word I show its line, and then the suggestions. They can take a second or more for a long word, so I look for them in the background, and the window stays free.
 
 ```smalltalk
 | checker |
@@ -25,7 +25,8 @@ Class {
 		'replacementInput',
 		'replaceButton',
 		'addButton',
-		'browseButton'
+		'browseButton',
+		'search'
 	],
 	#category : 'Spelling-Spec',
 	#package : 'Spelling-Spec'
@@ -48,9 +49,10 @@ SpellingFindingsPresenter >> addButton [
 
 { #category : 'actions' }
 SpellingFindingsPresenter >> addWord [
-	"Tell the dictionary that the selected word is right."
+	"Tell the dictionary that the selected word is right. No search may read the dictionary while it changes."
 
 	self selectedFinding ifNotNil: [ :finding |
+			self stopSearch.
 			dictionary add: finding word.
 			self removeFindings: [ :each | dictionary accepts: each word ] ]
 ]
@@ -138,7 +140,8 @@ SpellingFindingsPresenter >> initializeWindow: aWindowPresenter [
 	super initializeWindow: aWindowPresenter.
 	aWindowPresenter
 		title: 'Spelling';
-		initialExtent: 800 @ 500
+		initialExtent: 800 @ 500;
+		whenClosedDo: [ self stopSearch ]
 ]
 
 { #category : 'accessing - presenters' }
@@ -184,6 +187,16 @@ SpellingFindingsPresenter >> replacementInput [
 	^ replacementInput
 ]
 
+{ #category : 'private' }
+SpellingFindingsPresenter >> search: aBlock thenDo: anotherBlock [
+	"Evaluate aBlock without stopping the window, and then anotherBlock with its answer, in the process of the window."
+
+	search := [
+	          | answer |
+	          answer := aBlock value.
+	          self defer: [ anotherBlock value: answer ] ] forkAt: Processor userBackgroundPriority
+]
+
 { #category : 'accessing' }
 SpellingFindingsPresenter >> selectedFinding [
 
@@ -200,16 +213,16 @@ SpellingFindingsPresenter >> setFindings: aCollection dictionary: aDictionary [
 
 { #category : 'updating' }
 SpellingFindingsPresenter >> showFinding: aFinding [
-	"aFinding is nil when nothing is selected."
+	"aFinding is nil when nothing is selected. The suggestions come later, because a long word can need seconds."
 
-	| suggestions |
-	suggestions := aFinding ifNil: [ #(  ) ] ifNotNil: [ :finding | finding suggestions ].
+	self stopSearch.
 	lineText text: (aFinding ifNil: [ '' ] ifNotNil: [ :finding | finding line ]).
-	suggestionList items: suggestions.
-	replacementInput text: (suggestions ifEmpty: [ '' ] ifNotEmpty: [ suggestions first ]).
+	suggestionList items: #(  ).
+	replacementInput text: ''.
 	replaceButton enabled: (aFinding isNotNil and: [ aFinding canReplace ]).
 	addButton enabled: aFinding isNotNil.
-	browseButton enabled: aFinding isNotNil
+	browseButton enabled: aFinding isNotNil.
+	aFinding ifNotNil: [ self search: [ aFinding suggestions ] thenDo: [ :suggestions | self showSuggestions: suggestions of: aFinding ] ]
 ]
 
 { #category : 'updating' }
@@ -218,6 +231,22 @@ SpellingFindingsPresenter >> showFindings [
 	table items: findings.
 	table unselectAll.
 	self showFinding: nil
+]
+
+{ #category : 'updating' }
+SpellingFindingsPresenter >> showSuggestions: aCollection of: aFinding [
+	"The person can have selected another word since, or have written one."
+
+	self selectedFinding == aFinding ifFalse: [ ^ self ].
+	suggestionList items: aCollection.
+	(aCollection isEmpty or: [ replacementInput text isNotEmpty ]) ifFalse: [ replacementInput text: aCollection first ]
+]
+
+{ #category : 'private' }
+SpellingFindingsPresenter >> stopSearch [
+
+	search ifNotNil: [ :process | process terminate ].
+	search := nil
 ]
 
 { #category : 'accessing - presenters' }

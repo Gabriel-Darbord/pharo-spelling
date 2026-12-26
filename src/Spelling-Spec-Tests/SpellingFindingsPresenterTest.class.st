@@ -13,7 +13,7 @@ SpellingFindingsPresenterTest >> setUp [
 
 	super setUp.
 	checkedClass comment: 'I receve the mesage. a mesage txet'.
-	presenter := SpellingFindingsPresenter on: (checker findingsInCommentOf: checkedClass) dictionary: checker dictionary
+	presenter := SpellingWaitingPresenter on: (checker findingsInCommentOf: checkedClass) dictionary: checker dictionary
 ]
 
 { #category : 'tests' }
@@ -47,6 +47,7 @@ SpellingFindingsPresenterTest >> testReplaceOnlyAfterClick [
 	"To select a suggestion only fills the input field."
 
 	presenter table selectIndex: 1.
+	presenter finishSearches.
 	presenter suggestionList selectIndex: 1.
 	self assert: checkedClass comment equals: 'I receve the mesage. a mesage txet'.
 	presenter replaceButton click.
@@ -59,8 +60,30 @@ SpellingFindingsPresenterTest >> testReplaceOnlyAfterClick [
 SpellingFindingsPresenterTest >> testSelect [
 
 	presenter table selectIndex: 1.
-	self assert: presenter suggestionList items asArray equals: #( 'receive' ).
-	self assert: presenter replacementInput text equals: 'receive'.
 	self assert: presenter lineText text equals: 'I receve the mesage. a mesage txet'.
-	self assert: presenter replaceButton isEnabled
+	self assert: presenter replaceButton isEnabled.
+	presenter finishSearches.
+	self assert: presenter suggestionList items asArray equals: #( 'receive' ).
+	self assert: presenter replacementInput text equals: 'receive'
+]
+
+{ #category : 'tests' }
+SpellingFindingsPresenterTest >> testSuggestionsComeLater [
+	"The window does not wait for them, and shows none of another word."
+
+	presenter table selectIndex: 1.
+	self assertEmpty: presenter suggestionList items.
+	presenter table selectIndex: 2.
+	presenter finishSearches.
+	self assert: presenter suggestionList items asArray equals: #( 'message' )
+]
+
+{ #category : 'tests' }
+SpellingFindingsPresenterTest >> testSuggestionsKeepWhatIsWritten [
+
+	presenter table selectIndex: 1.
+	presenter replacementInput text: 'received'.
+	presenter finishSearches.
+	self assert: presenter replacementInput text equals: 'received'.
+	self assert: presenter suggestionList items asArray equals: #( 'receive' )
 ]
