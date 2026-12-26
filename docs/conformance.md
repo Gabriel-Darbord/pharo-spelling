@@ -59,7 +59,7 @@ are in [Differences from Hunspell](differences.md#compound-words-of-hungarian-an
 | English | English EWT | 11,399 | 11,271 (98.9 %) | 10,889 (95.5 %) | 10,726 (94.1 %) |
 | French | French GSD | 12,472 | 12,032 (96.5 %) | 9,530 (76.4 %) | 9,387 (75.3 %) |
 | German | German GSD | 12,364 | 12,113 (98.0 %) | 11,385 (92.1 %) | 11,227 (90.8 %) |
-| Hungarian | Hungarian Szeged | 10,136 | 9,967 (98.3 %) | 9,553 (94.2 %) | 9,460 (93.3 %) |
+| Hungarian | Hungarian Szeged | 10,136 | 9,967 (98.3 %) | 9,554 (94.3 %) | 9,461 (93.3 %) |
 | Italian | Italian ISDT | 11,196 | 10,975 (98.0 %) | 10,166 (90.8 %) | 9,879 (88.2 %) |
 | Russian | Russian GSD | 11,695 | 11,491 (98.3 %) | 10,909 (93.3 %) | 10,771 (92.1 %) |
 
@@ -92,7 +92,7 @@ both.
 | English | 353 | 106 | 116 | 98 |
 | French | 401 | 74 | 2,540 | 70 |
 | German | 638 | 182 | 189 | 128 |
-| Hungarian | 340 | 42 | 113 | 181 |
+| Hungarian | 339 | 42 | 113 | 181 |
 | Italian | 656 | 332 | 166 | 163 |
 | Russian | 519 | 181 | 128 | 96 |
 
@@ -110,7 +110,9 @@ both.
    The French dictionary has 25 `MAP` lines, which ask for many tries. For
    `Hanna-Barbera` the program suggests nothing. When these lines are taken out of the
    dictionary, it suggests ten words. Long Hungarian compound words also need more time
-   than the program has.
+   than the program has. In the Dutch sample the program suggests nothing for 210 of the
+   3,937 refused words, most of them long compound words, and the library has suggestions
+   for them. The first suggestion is the same for 94.4 % of the Dutch words.
 3. **Few other cases:** words with an inner capital, words of two letters with an accent,
    and words that end in two dots. [Differences from Hunspell](differences.md#suggestions)
    describes them. A small rest, about 3 % of the differences and more in
@@ -147,8 +149,8 @@ comparison report
 `comparison differences` holds each word with other suggestions, and
 `comparison verdicts` each word with another answer. `stemsFor:with:` asks the program
 for stems, to compare them with those of `stemsOf:`. The first two steps take seconds.
-The suggestions take minutes, and more than half an hour for French, German and
-Hungarian.
+The suggestions take minutes: about 4 for English, 20 for Hungarian and German, and 50 for
+French.
 
 ## Do the checks find a mistake?
 
@@ -156,7 +158,7 @@ A fault was put into each part of the library on purpose, and the tests were run
 
 | Part | Fault | Tests that fail |
 | --- | --- | --- |
-| Read a dictionary | only the first of several number flags is read | `testNumbers`, and `testWords` with the files of Hunspell |
+| Read a dictionary | only the first of several number flags is read | 2 tests, and `testWords` with the files of Hunspell |
 | Check a word | the condition of an affix is always true | 4 tests, and `testWords` and `testSuggestions` with the files of Hunspell |
 | Suggest | a missing letter is not tried | 4 tests, and `testSuggestions` with the files of Hunspell |
 | Stems and forms | the fields of derivation are left out | `testFormsLike`, and `testAnalyses` with the files of Hunspell |
