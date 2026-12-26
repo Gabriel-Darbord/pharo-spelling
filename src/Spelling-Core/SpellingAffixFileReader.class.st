@@ -168,13 +168,15 @@ SpellingAffixFileReader >> addPhoneticRule: anArray [
 SpellingAffixFileReader >> addRelatedTexts: anArray [
 	"The texts are single characters, or groups between parentheses."
 
-	| stream |
-	stream := (self textIn: anArray) ifNil: [ ^ self ] ifNotNil: [ :text | text readStream ].
+	| line start |
+	line := (self textIn: anArray) ifNil: [ ^ self ].
+	start := 1.
 	self suggestions relatedTexts add: (Array streamContents: [ :texts |
-				 [ stream atEnd ] whileFalse: [
-						 texts nextPut: ((stream peekFor: $()
-								  ifTrue: [ stream upTo: $) ]
-								  ifFalse: [ stream next asString ]) ] ])
+				 [ start <= line size ] whileTrue: [
+						 | text |
+						 text := self relatedTextIn: line at: start.
+						 texts nextPut: (text ifNil: [ (line at: start) asString ]).
+						 start := start + (text ifNil: [ 1 ] ifNotNil: [ text size + 2 ]) ] ])
 ]
 
 { #category : 'tables' }
@@ -259,7 +261,7 @@ SpellingAffixFileReader >> initialize [
 SpellingAffixFileReader >> numberIn: anArray [
 
 	^ (self fieldIn: anArray) ifNotNil: [ :text |
-			  Integer readFrom: text readStream ifFail: [
+			  (SpellingFormat numberIn: text) ifNil: [
 					  SpellingFormatWarning signal: anArray first , ' needs a number.'.
 					  nil ] ]
 ]
@@ -269,7 +271,7 @@ SpellingAffixFileReader >> openTable: aString count: anArray at: anInteger [
 	"Start the table of this name. The number of its lines is a field of its first line."
 
 	| count |
-	count := Integer readFrom: (anArray at: anInteger ifAbsent: [ '' ]) readStream ifFail: [
+	count := (SpellingFormat numberIn: (anArray at: anInteger ifAbsent: [ '' ])) ifNil: [
 			         SpellingFormatWarning signal: aString , ' does not say how many lines it has.'.
 			         SmallInteger maxVal ].
 	^ tables at: aString put: (SpellingTable new
@@ -426,6 +428,20 @@ SpellingAffixFileReader >> readTableLine: anArray with: aBlock [
 SpellingAffixFileReader >> refusalIn: anArray [
 
 	^ false
+]
+
+{ #category : 'tables' }
+SpellingAffixFileReader >> relatedTextIn: aString at: anInteger [
+	"Answer the text of the group that starts at this place, or nil when none does. A parenthesis that does not close is a character like others."
+
+	| end |
+	(aString at: anInteger) = $( ifFalse: [ ^ nil ].
+	end := aString indexOf: $) startingAt: anInteger.
+	end = 0 ifTrue: [
+			SpellingFormatWarning signal: 'A parenthesis in MAP does not close.'.
+			^ nil ].
+	end = (anInteger + 1) ifTrue: [ SpellingFormatWarning signal: 'A group in MAP is empty.' ].
+	^ aString copyFrom: anInteger + 1 to: end - 1
 ]
 
 { #category : 'private' }

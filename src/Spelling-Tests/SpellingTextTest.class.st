@@ -108,6 +108,16 @@ SpellingTextTest >> testTypographicApostrophe [
 ]
 
 { #category : 'tests' }
+SpellingTextTest >> testTypographicApostropheWithoutConversion [
+	"A dictionary that has only the simple apostrophe takes the typographic one too."
+
+	self assert: (self text: 'the fox don\u2019t \u2019see\u2019 and wo\u2019t') hasMistakes: { (self text: 'wo\u2019t') }.
+	self assert: (dictionary stemsOf: (self text: 'don\u2019t')) equals: #( 'don''t' ).
+	dictionary := self dictionaryWithRules: #(  ) words: #( 'l\u2019eau' ).
+	self assert: dictionary accepts: #( 'l\u2019eau' ) refuses: #( 'l''eau' )
+]
+
+{ #category : 'tests' }
 SpellingTextTest >> testWordCharacters [
 	"The dictionary says which other characters belong to words."
 

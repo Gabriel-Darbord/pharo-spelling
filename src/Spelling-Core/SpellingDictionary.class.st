@@ -66,7 +66,7 @@ SpellingDictionary class >> fromFile: aFileReference [
 SpellingDictionary >> accepts: aString [
 	"Answer whether aString is a right word."
 
-	^ self checker accepts: aString
+	^ (self checker rightFormOf: aString) isNotNil
 ]
 
 { #category : 'personal words' }

@@ -86,3 +86,23 @@ SpellingPersonalWordsTest >> testRemove [
 	dictionary remove: 'Pharo'.
 	self assert: dictionary accepts: #( 'dogs' ) refuses: #( 'Pharo' 'PHARO' )
 ]
+
+{ #category : 'tests' }
+SpellingPersonalWordsTest >> testSignsOfTheFileInWords [
+	"A star at the start and a slash are signs of the file. In a word they come back as they were, and so does a backslash."
+
+	| file other words |
+	file := FileSystem memory / 'words.txt'.
+	words := #( '*star' 'and/orx' 'a\b' 'a\/b' '\*c' 'b\*c' 'a\\d' 'e\' '/f' ).
+	dictionary usePersonalFile: file.
+	words do: [ :each | dictionary add: each ].
+	dictionary
+		add: 'x/y' like: 'dog';
+		add: 'z\' like: 'dog';
+		forbid: '*no/w'.
+	other := self dictionaryWithRules: #( 'SFX S Y 1' 'SFX S 0 s .' ) words: #( 'dog/S' 'star' '*no\/w' 'and' 'no' ).
+	self assert: other accepts: #( '*no/w' ) refuses: #(  ).
+	other usePersonalFile: file.
+	self assert: other accepts: words , #( 'x/ys' 'z\s' 'star' 'and' 'no' ) refuses: #( '*no/w' 'x' 'b' ).
+	self assert: (file contents lines includes: 'a\b')
+]

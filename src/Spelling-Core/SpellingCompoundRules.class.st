@@ -37,11 +37,11 @@ Class {
 	#tag : 'Model'
 }
 
-{ #category : 'initialization' }
+{ #category : 'testing' }
 SpellingCompoundRules >> allowCompounds [
 	"Answer whether the dictionary makes compound words at all."
 
-	^ anywhereFlag isNotNil or: [ beginFlag isNotNil or: [ sequences isNotEmpty ] ]
+	^ self hasPlaces or: [ sequences isNotEmpty ]
 ]
 
 { #category : 'testing' }
@@ -116,6 +116,13 @@ SpellingCompoundRules >> forceUppercaseFlag: anInteger [
 	forceUppercaseFlag := anInteger
 ]
 
+{ #category : 'testing' }
+SpellingCompoundRules >> hasPlaces [
+	"Answer whether a flag allows a word at the start of a compound word."
+
+	^ anywhereFlag isNotNil or: [ beginFlag isNotNil ]
+]
+
 { #category : 'initialization' }
 SpellingCompoundRules >> initialize [
 
@@ -173,8 +180,9 @@ SpellingCompoundRules >> minimumLength [
 
 { #category : 'accessing' }
 SpellingCompoundRules >> minimumLength: anInteger [
+	"A part has at least one letter, so a smaller number means 1, as in Hunspell."
 
-	minimumLength := anInteger
+	minimumLength := anInteger max: 1
 ]
 
 { #category : 'accessing' }

@@ -9,6 +9,8 @@ blog/dog
 
 `blog/dog` adds `blog` and gives it the same affixes as `dog`, so `blogs` is right too. `*wether` forbids a word. The file is in UTF-8.
 
+A word can have these signs too, such as `and/or`. I write a backslash before a star at its start and before a slash, as in `and\/or`. The program `hunspell` does not know this backslash.
+
 ```smalltalk
 aDictionary usePersonalFile: 'words.txt'.
 aDictionary add: 'Pharo'. ""The file is written now.""
@@ -37,23 +39,25 @@ SpellingPersonalFile class >> on: aFileReference [
 { #category : 'adding' }
 SpellingPersonalFile >> add: aString [
 
-	self keep: aString for: aString
+	self keep: (self lineTextOf: aString) for: aString
 ]
 
 { #category : 'adding' }
 SpellingPersonalFile >> add: aString like: aModel [
 
-	self keep: aString , '/' , aModel for: aString
+	self keep: (self lineTextOf: aString) , '/' , (self lineTextOf: aModel) for: aString
 ]
 
 { #category : 'reading' }
 SpellingPersonalFile >> add: aLine to: aWordKeeper [
 
-	| index |
-	(aLine beginsWith: '*') ifTrue: [ ^ aWordKeeper forbid: aLine allButFirst ].
-	index := aLine indexOf: $/ startingAt: 2.
-	index = 0 ifTrue: [ ^ aWordKeeper add: aLine ].
-	aWordKeeper add: (aLine first: index - 1) like: (aLine allButFirst: index)
+	| stream word |
+	stream := aLine readStream.
+	(stream peekFor: $*) ifTrue: [ ^ aWordKeeper forbid: (self textFrom: stream upToSlash: false) ].
+	word := self textFrom: stream upToSlash: true.
+	(stream peekFor: $/)
+		ifTrue: [ aWordKeeper add: word like: (self textFrom: stream upToSlash: false) ]
+		ifFalse: [ aWordKeeper add: word ]
 ]
 
 { #category : 'reading' }
@@ -66,7 +70,7 @@ SpellingPersonalFile >> addTo: aWordKeeper [
 { #category : 'adding' }
 SpellingPersonalFile >> forbid: aString [
 
-	self keep: '*' , aString for: aString
+	self keep: '*' , (self lineTextOf: aString) for: aString
 ]
 
 { #category : 'private' }
@@ -75,6 +79,18 @@ SpellingPersonalFile >> keep: aLine for: aString [
 
 	lines := (lines reject: [ :each | (self wordIn: each) = aString ]) copyWith: aLine.
 	self write
+]
+
+{ #category : 'private' }
+SpellingPersonalFile >> lineTextOf: aString [
+	"Answer aString as it stands in a line. A star at its start and a slash have a meaning in the file, so a backslash goes before them. It also goes before a backslash that would be read as such a sign."
+
+	^ String streamContents: [ :line |
+			  aString doWithIndex: [ :each :index |
+					  ((each = $* and: [ index = 1 ]) or: [
+						   each = $/ or: [ each = $\ and: [ '*/\' includes: (aString at: index + 1 ifAbsent: [ $\ ]) ] ] ]) ifTrue: [
+						  line nextPut: $\ ].
+					  line nextPut: each ] ]
 ]
 
 { #category : 'removing' }
@@ -95,17 +111,24 @@ SpellingPersonalFile >> setFile: aFileReference [
 		         ifFalse: [ #(  ) ]
 ]
 
+{ #category : 'reading' }
+SpellingPersonalFile >> textFrom: aStream upToSlash: aBoolean [
+	"Answer the text up to the end, or up to the next slash. A slash at the start of the line belongs to the word, and so does a sign with a backslash before it."
+
+	^ String streamContents: [ :text |
+			  [ aStream atEnd or: [ aBoolean and: [ aStream position > 0 and: [ aStream peek = $/ ] ] ] ] whileFalse: [
+					  | character |
+					  character := aStream next.
+					  (character = $\ and: [ aStream atEnd not and: [ '*/\' includes: aStream peek ] ]) ifTrue: [ character := aStream next ].
+					  text nextPut: character ] ]
+]
+
 { #category : 'private' }
 SpellingPersonalFile >> wordIn: aLine [
 
-	| line index |
-	line := (aLine beginsWith: '*')
-		        ifTrue: [ aLine allButFirst ]
-		        ifFalse: [ aLine ].
-	index := line indexOf: $/ startingAt: 2.
-	^ index = 0
-		  ifTrue: [ line ]
-		  ifFalse: [ line first: index - 1 ]
+	| stream |
+	stream := aLine readStream.
+	^ self textFrom: stream upToSlash: (stream peekFor: $*) not
 ]
 
 { #category : 'private' }

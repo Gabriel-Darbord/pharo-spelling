@@ -39,11 +39,11 @@ SpellingCompoundEnumerator >> compoundsOf: aString [
 ]
 
 { #category : 'private' }
-SpellingCompoundEnumerator >> cutsOf: aString do: aBlock [
+SpellingCompoundEnumerator >> cutsOf: aString upTo: aSize do: aBlock [
 
 	stepsLeft = 0 ifTrue: [ ^ self ].
 	stepsLeft := stepsLeft - 1.
-	super cutsOf: aString do: aBlock
+	super cutsOf: aString upTo: aSize do: aBlock
 ]
 
 { #category : 'private' }
@@ -103,6 +103,13 @@ SpellingCompoundEnumerator >> searchCompoundsOf: aString [
 				isPair: isPair
 				by: partFinders ].
 	^ compounds sorted: [ :a :b | self is: a before: b ]
+]
+
+{ #category : 'private' }
+SpellingCompoundEnumerator >> setRules: aRules words: aWordTable isBeforeHyphen: aBoolean [
+
+	super setRules: aRules words: aWordTable isBeforeHyphen: aBoolean.
+	partFinders do: [ :each | each beThorough ]
 ]
 
 { #category : 'private' }

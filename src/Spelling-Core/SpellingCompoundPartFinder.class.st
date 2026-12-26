@@ -9,7 +9,8 @@ Class {
 	#instVars : [
 		'roleFlag',
 		'isLast',
-		'roleFlags'
+		'roleFlags',
+		'knownParts'
 	],
 	#category : 'Spelling-Core-Checking',
 	#package : 'Spelling-Core',
@@ -32,6 +33,16 @@ SpellingCompoundPartFinder >> affixedDerivationOf: aString [
 	^ nil
 ]
 
+{ #category : 'finding' }
+SpellingCompoundPartFinder >> allPartsOf: aString do: aBlock [
+	"Evaluate aBlock with each way that aString can be the last part of a compound word."
+
+	((words at: aString) ifNotNil: [ :first | self entryAsWritten: first ]) ifNotNil: [ :entry |
+			self partOf: aString derivation: (SpellingDerivation entry: entry) do: aBlock ].
+	self affixedDerivationsOf: aString do: [ :each |
+			(roleFlags anySatisfy: [ :flag | each hasFlag: flag ]) ifTrue: [ self partOf: aString derivation: each do: aBlock ] ]
+]
+
 { #category : 'testing' }
 SpellingCompoundPartFinder >> allows: anEntry [
 
@@ -42,8 +53,7 @@ SpellingCompoundPartFinder >> allows: anEntry [
 SpellingCompoundPartFinder >> allowsInside: anAffix [
 	"Answer whether anAffix can stand between two parts."
 
-	^ (anAffix continuations includes: rules compounds permitFlag) and: [
-		  (anAffix continuations includes: rules compounds forbidFlag) not ]
+	^ (anAffix continuations includes: rules compounds permitFlag) and: [ (self forbidsCompounds: anAffix) not ]
 ]
 
 { #category : 'private' }
@@ -54,14 +64,22 @@ SpellingCompoundPartFinder >> allowsPrefix: aPrefix [
 
 { #category : 'private' }
 SpellingCompoundPartFinder >> allowsSuffix: aSuffix after: aPrefix before: anOuterSuffix [
-	"At the end of the word, a suffix that is only for the inside needs a prefix before the stem, or must add nothing. One that forbids compounds can stand there only as the last suffix."
+	"At the end of the word, a suffix that is only for the inside needs a prefix before the stem, or must add nothing. A suffix that forbids compounds can stand there only as the single affix, and such a prefix cannot."
 
 	isLast ifFalse: [
 			^ (anOuterSuffix isNotNil or: [ self allowsInside: aSuffix ]) and: [
 				  super allowsSuffix: aSuffix after: aPrefix before: anOuterSuffix ] ].
-	(anOuterSuffix isNotNil and: [ aSuffix continuations includes: rules compounds forbidFlag ]) ifTrue: [ ^ false ].
+	(aPrefix isNotNil and: [ self forbidsCompounds: aPrefix ]) ifTrue: [ ^ false ].
+	((aPrefix isNotNil or: [ anOuterSuffix isNotNil ]) and: [ self forbidsCompounds: aSuffix ]) ifTrue: [ ^ false ].
 	^ (aPrefix isNotNil or: [ aSuffix text isEmpty or: [ (self isOnlyInside: aSuffix) not ] ]) and: [
 		  super allowsSuffix: aSuffix after: aPrefix before: anOuterSuffix ]
+]
+
+{ #category : 'initialization' }
+SpellingCompoundPartFinder >> beRemembering [
+	"Keep each answer. Only one process may use me from now on."
+
+	knownParts := Dictionary new
 ]
 
 { #category : 'private' }
@@ -77,6 +95,12 @@ SpellingCompoundPartFinder >> entryAsWritten: anEntry [
 
 	anEntry homonymsDo: [ :each | ((self canStandHere: each) and: [ (each hasFlag: rules needAffixFlag) not ]) ifTrue: [ ^ each ] ].
 	^ nil
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> forbidsCompounds: anAffix [
+
+	^ anAffix continuations includes: rules compounds forbidFlag
 ]
 
 { #category : 'testing' }
@@ -118,17 +142,25 @@ SpellingCompoundPartFinder >> isUnusable: anEntry [
 	^ anEntry isForCapitals or: [ anEntry hasFlag: rules forbiddenFlag ]
 ]
 
-{ #category : 'private' }
-SpellingCompoundPartFinder >> partOf: aString [
-	"Answer the part that aString is at my place of a compound word, or nil. The first explanation decides, as in Hunspell."
+{ #category : 'finding' }
+SpellingCompoundPartFinder >> longestStartOf: aString [
+	"Answer a size that no part at the start of aString is longer than, unless it is the last one. The search leaves out longer parts. In a part, all letters before the suffix are the start of a stem, or come from a prefix."
 
-	| entry derivation |
-	entry := words at: aString.
-	entry ifNotNil: [
-			(self isForbiddenInside: entry) ifTrue: [ ^ nil ].
-			entry := self entryAsWritten: entry ].
-	derivation := entry ifNil: [ self affixedDerivationOf: aString ] ifNotNil: [ SpellingDerivation entry: entry ].
-	^ (derivation isNil or: [ self refuses: derivation ]) ifFalse: [ SpellingCompoundPart text: aString derivation: derivation ]
+	| size |
+	size := words startSizeOf: aString.
+	self prefixesOf: aString do: [ :prefix :stem | size := size max: aString size - stem size + (words startSizeOf: stem) ].
+	^ size + (rules compounds allowsMoreSuffixes
+		   ifTrue: [ 2 * longest ]
+		   ifFalse: [ longest ])
+]
+
+{ #category : 'finding' }
+SpellingCompoundPartFinder >> partOf: aString [
+	"Answer the part that aString is at my place of a compound word, or nil."
+
+	^ knownParts
+		  ifNil: [ self searchPartOf: aString ]
+		  ifNotNil: [ knownParts at: aString ifAbsentPut: [ self searchPartOf: aString ] ]
 ]
 
 { #category : 'finding' }
@@ -151,6 +183,19 @@ SpellingCompoundPartFinder >> partsOf: aString do: aBlock [
 SpellingCompoundPartFinder >> refuses: aDerivation [
 
 	^ (self isUnusable: aDerivation entry) or: [ isLast not and: [ aDerivation isContinuedBy: rules compounds forbidFlag ] ]
+]
+
+{ #category : 'private' }
+SpellingCompoundPartFinder >> searchPartOf: aString [
+	"The first explanation decides, as in Hunspell."
+
+	| entry derivation |
+	entry := words at: aString.
+	entry ifNotNil: [
+			(self isForbiddenInside: entry) ifTrue: [ ^ nil ].
+			entry := self entryAsWritten: entry ].
+	derivation := entry ifNil: [ self affixedDerivationOf: aString ] ifNotNil: [ SpellingDerivation entry: entry ].
+	^ (derivation isNil or: [ self refuses: derivation ]) ifFalse: [ SpellingCompoundPart text: aString derivation: derivation ]
 ]
 
 { #category : 'initialization' }

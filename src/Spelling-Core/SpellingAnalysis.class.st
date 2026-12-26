@@ -93,6 +93,7 @@ SpellingAnalysis >> fieldsOfAffix: anAffix [
 SpellingAnalysis >> fieldsOfLonePrefix: aPrefix [
 	"Of a prefix without fields and without a suffix after it, Hunspell shows the text."
 
+	(aPrefix fields isEmpty and: [ aPrefix text isEmpty ]) ifTrue: [ ^ #(  ) ].
 	^ aPrefix fields ifEmpty: [ { aPrefix text } ]
 ]
 
@@ -143,14 +144,16 @@ SpellingAnalysis >> mirroredFieldsOf: aDerivation [
 
 { #category : 'private' }
 SpellingAnalysis >> partFieldsOf: aPart [
-	"Hunspell says nothing about a first part with affixes, nor about a last part without affixes and fields."
+	"Hunspell says nothing about a last part without affixes and fields, nor about another part with an affix that is only for the inside of a compound word."
 
-	| isLast derivation |
-	isLast := aPart == parts last.
+	| derivation isSilent |
 	derivation := aPart derivation.
-	(derivation isAffixed and: [ isLast not ]) ifTrue: [ ^ #(  ) ].
-	(isLast and: [ derivation isAffixed not and: [ derivation entry fields isEmpty ] ]) ifTrue: [ ^ #(  ) ].
-	^ self fieldsOf: derivation
+	isSilent := aPart == parts last
+		            ifTrue: [ derivation isAffixed not and: [ derivation entry fields isEmpty ] ]
+		            ifFalse: [ derivation isContinuedBy: rules compounds onlyInsideFlag ].
+	^ isSilent
+		  ifTrue: [ #(  ) ]
+		  ifFalse: [ self fieldsOf: derivation ]
 ]
 
 { #category : 'accessing' }
@@ -187,13 +190,10 @@ SpellingAnalysis >> shown: aString [
 
 { #category : 'accessing' }
 SpellingAnalysis >> stem [
-	"Answer the word without its inflectional suffixes and prefixes. A derivational suffix (`ds:`) and a surface prefix (`sp:`) stay. A compound word keeps its first parts. When the last part says nothing about itself, Hunspell takes a part before it for the last one, and so do I."
+	"Answer the word without its inflectional suffixes and prefixes. A derivational suffix (`ds:`) and a surface prefix (`sp:`) stay. A compound word keeps its first parts as they are written. When the last part says nothing about itself, Hunspell leaves it out, and so do I."
 
-	| index |
 	self isCompound ifFalse: [ ^ self stemOf: self derivation ].
-	index := parts size.
-	[ index > 1 and: [ (self partFieldsOf: (parts at: index)) isEmpty ] ] whileTrue: [ index := index - 1 ].
-	^ (self textBefore: index) , (self stemOf: (parts at: index) derivation)
+	^ self textBeforeLastPart , ((self partFieldsOf: parts last) ifEmpty: [ '' ] ifNotEmpty: [ self stemOf: self derivation ])
 ]
 
 { #category : 'private' }
@@ -243,17 +243,11 @@ SpellingAnalysis >> surfacePrefixOf: aDerivation [
 	^ (aDerivation prefix fields detect: [ :each | each beginsWith: 'sp:' ] ifNone: [ ^ '' ]) allButFirst: 3
 ]
 
-{ #category : 'private' }
-SpellingAnalysis >> textBefore: anInteger [
-
-	^ String streamContents: [ :stream | (parts first: anInteger - 1) do: [ :each | stream nextPutAll: (self shown: each text) ] ]
-]
-
 { #category : 'accessing' }
 SpellingAnalysis >> textBeforeLastPart [
 	"Answer the first parts of a compound word, and nothing for another word."
 
-	^ self textBefore: parts size
+	^ String streamContents: [ :stream | parts allButLastDo: [ :each | stream nextPutAll: (self shown: each text) ] ]
 ]
 
 { #category : 'accessing' }

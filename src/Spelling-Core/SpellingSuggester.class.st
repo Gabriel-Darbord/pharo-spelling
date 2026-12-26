@@ -18,6 +18,13 @@ Class {
 	#tag : 'Suggesting'
 }
 
+{ #category : 'accessing' }
+SpellingSuggester class >> maximumWordSize [
+	"Answer how long a word can be to get suggestions. Longer ones are no words of a language, and the search takes more time with each letter."
+
+	^ 100
+]
+
 { #category : 'instance creation' }
 SpellingSuggester class >> rules: aRules words: aWordTable checker: aChecker [
 
@@ -123,29 +130,25 @@ SpellingSuggester >> similarWordFinder [
 	^ similarWordFinder ifNil: [ similarWordFinder := SpellingSimilarWordFinder rules: rules words: words ]
 ]
 
+{ #category : 'suggesting' }
+SpellingSuggester >> suggestCompoundsFor: aString by: aJudge into: aList [
+
+	(SpellingTypingSuggester rules: rules judge: aJudge)
+		suggestCompoundsFor: aString
+		into: aList
+		atMost: rules suggestions maximumCompounds
+]
+
 { #category : 'private' }
 SpellingSuggester >> suggestCompoundsFor: aString into: aList [
 	"Add compounds of two words. Longer ones come only when there is none, and when no simple word was found that can be a part of a compound. After such a word or a pair, no similar word is searched."
 
-	| before |
+	| before compoundJudge |
 	before := aList size.
-	self suggestCompoundsFor: aString of: 2 into: aList.
+	compoundJudge := SpellingCompoundJudge rules: rules words: words.
+	self suggestCompoundsFor: aString by: (compoundJudge maximumParts: 2) into: aList.
 	aList hasCompounds: (aList size > before or: [ aList texts anySatisfy: [ :each | judge isCompoundPart: each ] ]).
-	aList hasCompounds ifFalse: [ self suggestCompoundsFor: aString of: Float infinity into: aList ]
-]
-
-{ #category : 'suggesting' }
-SpellingSuggester >> suggestCompoundsFor: aString of: aNumber into: aList [
-	"Add compounds of at most this number of words."
-
-	| compoundJudge |
-	compoundJudge := (SpellingCompoundJudge rules: rules words: words)
-		                 maximumParts: aNumber;
-		                 yourself.
-	(SpellingTypingSuggester rules: rules judge: compoundJudge)
-		suggestCompoundsFor: aString
-		into: aList
-		atMost: rules suggestions maximumCompounds
+	aList hasCompounds ifFalse: [ self suggestCompoundsFor: aString by: (compoundJudge maximumParts: Float infinity) into: aList ]
 ]
 
 { #category : 'suggesting' }
@@ -203,7 +206,7 @@ SpellingSuggester >> suggestionsFor: aString [
 
 	| text asked dots |
 	text := aString trimRight: [ :each | each = $. ].
-	text ifEmpty: [ ^ #(  ) ].
+	(text size between: 1 and: self class maximumWordSize) ifFalse: [ ^ #(  ) ].
 	dots := aString allButFirst: text size.
 	asked := SpellingAskedWord word: (rules inputConversions convert: text) isDotted: false rules: rules.
 	^ (((self suggestionsForWord: asked isDotted: dots isNotEmpty) copyWithout: text) collect: [ :each |

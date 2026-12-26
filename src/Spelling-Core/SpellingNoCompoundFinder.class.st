@@ -9,6 +9,13 @@ Class {
 	#tag : 'Checking'
 }
 
+{ #category : 'initialization' }
+SpellingNoCompoundFinder >> beRemembering [
+	"There is nothing to keep."
+
+	
+]
+
 { #category : 'finding' }
 SpellingNoCompoundFinder >> compoundOf: aString [
 

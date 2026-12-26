@@ -27,6 +27,13 @@ SpellingTypingSuggester class >> maximumDistance [
 ]
 
 { #category : 'accessing' }
+SpellingTypingSuggester class >> maximumRelatedCompounds [
+	"Answer how many forms of a word are tried with MAP when compound words are searched."
+
+	^ 1000
+]
+
+{ #category : 'accessing' }
 SpellingTypingSuggester class >> maximumRelatedForms [
 	"Answer how many forms of a word are tried with MAP. Hunspell limits the time instead, so that its answer depends on the machine."
 
@@ -105,12 +112,12 @@ SpellingTypingSuggester >> setRules: aRules judge: aJudge [
 
 { #category : 'suggesting' }
 SpellingTypingSuggester >> suggestCompoundsFor: aString into: aList atMost: anInteger [
-	"Add to aList the compound words that are one mistake away from aString. No further kind of mistake is tried after this number of suggestions."
+	"Add to aList the compound words that are one mistake away from aString. No further kind of mistake is tried after this number of suggestions. A compound word takes much more time than a simple one, so fewer forms are tried with MAP."
 
 	self beginWith: aString in: aList atMost: anInteger.
 	self tryCapitals.
 	(self hasEnough or: [ self tryReplacements ]) ifTrue: [ ^ self ].
-	self hasEnough ifFalse: [ self tryRelatedTexts ].
+	self hasEnough ifFalse: [ self tryRelatedTextsAtMost: self class maximumRelatedCompounds ].
 	self tryMistakes.
 	self hasEnough ifFalse: [ self trySplits ]
 ]
@@ -131,7 +138,7 @@ SpellingTypingSuggester >> suggestFor: aString into: aList [
 			^ false ].
 	isGood := list size > before.
 	before := list size.
-	self tryRelatedTexts.
+	self tryRelatedTextsAtMost: self class maximumRelatedForms.
 	list hasRelated: (before = 0 and: [ list isNotEmpty ]).
 	self tryMistakes.
 	(self tryPairs: isGood) ifTrue: [
@@ -235,17 +242,8 @@ SpellingTypingSuggester >> tryPairs: aBoolean [
 ]
 
 { #category : 'mistakes' }
-SpellingTypingSuggester >> tryRelatedTexts [
-	"Write each text of MAP in place of the others, at any number of places. The forms of a long word are too many to try them all."
-
-	rules suggestions relatedTexts ifEmpty: [ ^ self ].
-	word size < 2 ifTrue: [ ^ self ].
-	triesLeft := self class maximumRelatedForms.
-	self tryRelatedTextsAfter: '' from: 1
-]
-
-{ #category : 'mistakes' }
 SpellingTypingSuggester >> tryRelatedTextsAfter: aString from: anIndex [
+	"An empty text can take the place of another one, but nothing can take its place."
 
 	| isRelated |
 	(list isFull or: [ triesLeft = 0 ]) ifTrue: [ ^ self ].
@@ -256,10 +254,20 @@ SpellingTypingSuggester >> tryRelatedTextsAfter: aString from: anIndex [
 	isRelated := false.
 	rules suggestions relatedTexts do: [ :group |
 			group do: [ :text |
-					(word includesSubstring: text at: anIndex) ifTrue: [
+					(text isNotEmpty and: [ word includesSubstring: text at: anIndex ]) ifTrue: [
 							isRelated := true.
 							group do: [ :other | self tryRelatedTextsAfter: aString , other from: anIndex + text size ] ] ] ].
 	isRelated ifFalse: [ self tryRelatedTextsAfter: (aString copyWith: (word at: anIndex)) from: anIndex + 1 ]
+]
+
+{ #category : 'mistakes' }
+SpellingTypingSuggester >> tryRelatedTextsAtMost: anInteger [
+	"Write each text of MAP in place of the others, at any number of places. The forms of a long word are too many to try them all, so this number of them is tried."
+
+	rules suggestions relatedTexts ifEmpty: [ ^ self ].
+	word size < 2 ifTrue: [ ^ self ].
+	triesLeft := anInteger.
+	self tryRelatedTextsAfter: '' from: 1
 ]
 
 { #category : 'mistakes' }

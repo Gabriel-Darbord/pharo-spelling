@@ -11,7 +11,8 @@ Class {
 		'words',
 		'wordFinder',
 		'partFinders',
-		'deadEnds'
+		'deadEnds',
+		'replacingPatterns'
 	],
 	#category : 'Spelling-Core-Checking',
 	#package : 'Spelling-Core',
@@ -62,6 +63,14 @@ SpellingCompoundFinder >> allows: aPart in: aCollection at: anInteger startingWi
 		   by: aFinder) and: [ (self isWrittenApart: aPart text , next entry word) not ]
 ]
 
+{ #category : 'initialization' }
+SpellingCompoundFinder >> beRemembering [
+	"Keep what I find out about the pieces of a word for the next one. This makes a search in many words that are almost the same much faster. Only one process may use me from now on, and the words of the dictionary must not change."
+
+	self forgetDeadEnds.
+	partFinders do: [ :each | each beRemembering ]
+]
+
 { #category : 'private' }
 SpellingCompoundFinder >> chainOf: aString after: aCollection by: aFinder [
 	"Answer the parts of aCollection and two or more parts of aString, or nil. The first of the new parts must fit to the last one of aCollection."
@@ -85,7 +94,9 @@ SpellingCompoundFinder >> chainOf: aString after: aCollection by: aFinder [
 SpellingCompoundFinder >> chainOf: aString after: aCollection isPair: aBoolean by: finders [
 	"Answer the parts of aCollection and those of aString, or nil. A pair is only two parts. A forbidden word at the end stops the search for another cut."
 
-	self cutsOf: aString do: [ :left :right :pattern |
+	| longest |
+	longest := finders inject: 0 into: [ :size :each | size max: (each longestStartOf: aString) ].
+	self cutsOf: aString upTo: longest do: [ :left :right :pattern |
 			finders do: [ :finder |
 					(self
 						 partOf: left
@@ -108,27 +119,40 @@ SpellingCompoundFinder >> chainOf: aString after: aCollection isPair: aBoolean b
 
 { #category : 'private' }
 SpellingCompoundFinder >> compoundOf: aString [
-	"Answer the parts that aString is made of, or nil when it is no compound word. A copy of me does the work, so that several processes can ask at the same time."
+	"Answer the parts that aString is made of, or nil when it is no compound word. A copy of me does the work, so that several processes can ask at the same time, unless I keep what I find."
 
-	^ self copy searchCompoundOf: aString
+	^ deadEnds
+		  ifNil: [
+				  self copy
+					  forgetDeadEnds;
+					  searchCompoundOf: aString ]
+		  ifNotNil: [ self searchCompoundOf: aString ]
 ]
 
 { #category : 'private' }
-SpellingCompoundFinder >> cutsOf: aString do: aBlock [
-	"Evaluate aBlock with each way to cut aString in two, and the pattern that changed the letters at the joint, if there is one. A simplified triple can leave one letter less for the second part."
+SpellingCompoundFinder >> cutsOf: aString upTo: aSize do: aBlock [
+	"Evaluate aBlock with each way to cut aString in two, and the pattern that changed the letters at the joint, if there is one. A simplified triple can leave one letter less for the second part. No first part is longer than aSize, unless a pattern changed it."
 
-	| minimum lastCut |
+	| minimum lastCut patterns |
 	minimum := rules compounds minimumLength.
 	lastCut := aString size - minimum.
 	rules compounds simplifiesTriples ifTrue: [ lastCut := lastCut + 1 min: aString size - 1 ].
+	patterns := replacingPatterns select: [ :each | aString includesSubstring: each replacement ].
+	patterns ifEmpty: [ lastCut := lastCut min: aSize ].
 	minimum to: lastCut do: [ :index |
-			aBlock value: (aString first: index) value: (aString allButFirst: index) value: nil.
-			rules compounds patterns do: [ :each |
+			index > aSize ifFalse: [ aBlock value: (aString first: index) value: (aString allButFirst: index) value: nil ].
+			patterns do: [ :each |
 					(each isReplacedIn: aString after: index) ifTrue: [
 							aBlock
 								value: (aString first: index) , each leftText
 								value: each rightText , (aString allButFirst: index + each replacement size)
 								value: each ] ] ]
+]
+
+{ #category : 'initialization' }
+SpellingCompoundFinder >> forgetDeadEnds [
+
+	deadEnds := Set new
 ]
 
 { #category : 'private' }
@@ -139,17 +163,19 @@ SpellingCompoundFinder >> hasRefusedCapital: aString before: anotherString by: a
 
 { #category : 'private' }
 SpellingCompoundFinder >> hasReplacement: aString [
-	"Answer whether aString is one of the usual mistakes for a word of the dictionary."
+	"Answer whether aString is one of the usual mistakes for a word of the dictionary. As in Hunspell, the lines of REP with `^` or `$` do not count."
 
 	rules suggestions replacements do: [ :each |
-			each alternativesFor: aString do: [ :other | wordFinder derivationsOf: other do: [ :derivation | ^ true ] ] ].
+			each isAnchored ifFalse: [ each alternativesFor: aString do: [ :other | wordFinder derivationsOf: other do: [ :derivation | ^ true ] ] ] ].
 	^ false
 ]
 
 { #category : 'private' }
 SpellingCompoundFinder >> hasTriple: aString before: anotherString [
+	"A pattern of CHECKCOMPOUNDPATTERN can leave a side empty."
 
 	| left right |
+	(aString isEmpty or: [ anotherString isEmpty ]) ifTrue: [ ^ false ].
 	left := aString last.
 	right := anotherString first.
 	left = right ifFalse: [ ^ false ].
@@ -159,8 +185,10 @@ SpellingCompoundFinder >> hasTriple: aString before: anotherString [
 
 { #category : 'private' }
 SpellingCompoundFinder >> hasUppercase: aString before: anotherString [
+	"A pattern of CHECKCOMPOUNDPATTERN can leave a side empty."
 
 	| left right |
+	(aString isEmpty or: [ anotherString isEmpty ]) ifTrue: [ ^ false ].
 	left := aString last.
 	right := anotherString first.
 	(left = $- or: [ right = $- ]) ifTrue: [ ^ false ].
@@ -245,28 +273,26 @@ SpellingCompoundFinder >> restOf: aString after: aCollection by: aFinder [
 SpellingCompoundFinder >> searchCompoundOf: aString [
 	"As in Hunspell, two parts are tried before longer chains, and the first cut that works decides."
 
-	deadEnds := Set new.
-	^ (self
-		   chainOf: aString
-		   after: #(  )
-		   isPair: true
-		   by: partFinders) ifNil: [
-			  self
-				  chainOf: aString
-				  after: #(  )
-				  isPair: false
-				  by: partFinders ]
+	#( true false ) do: [ :isPair |
+			(self
+				 chainOf: aString
+				 after: #(  )
+				 isPair: isPair
+				 by: partFinders) ifNotNil: [ :chain | ^ chain ] ].
+	^ nil
 ]
 
-{ #category : 'initialization' }
+{ #category : 'private' }
 SpellingCompoundFinder >> setRules: aRules words: aWordTable isBeforeHyphen: aBoolean [
+	"Without a flag for the first part, only the sequences of COMPOUNDRULE make compound words."
 
 	rules := aRules.
 	words := aWordTable.
 	wordFinder := SpellingDerivationFinder rules: rules words: words.
-	partFinders := { (SpellingCompoundPlaces rules: rules words: words isBeforeHyphen: aBoolean) }.
-	rules compounds sequences ifNotEmpty: [
-		partFinders := partFinders copyWith: (SpellingCompoundSequences rules: rules words: words) ]
+	replacingPatterns := rules compounds patterns select: [ :each | each hasReplacement ].
+	partFinders := OrderedCollection new.
+	rules compounds hasPlaces ifTrue: [ partFinders add: (SpellingCompoundPlaces rules: rules words: words isBeforeHyphen: aBoolean) ].
+	rules compounds sequences ifNotEmpty: [ partFinders add: (SpellingCompoundSequences rules: rules words: words) ]
 ]
 
 { #category : 'private' }

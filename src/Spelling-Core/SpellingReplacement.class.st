@@ -92,6 +92,13 @@ SpellingReplacement >> atStart: aBoolean [
 	atStart := aBoolean
 ]
 
+{ #category : 'testing' }
+SpellingReplacement >> isAnchored [
+	"Answer whether the mistake is only one at the start or at the end of a word."
+
+	^ atStart or: [ atEnd ]
+]
+
 { #category : 'enumerating' }
 SpellingReplacement >> placesIn: aString do: aBlock [
 	"Evaluate aBlock with each index where my text stands in aString. Places can overlap."

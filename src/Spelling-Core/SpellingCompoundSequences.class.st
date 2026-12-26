@@ -6,6 +6,9 @@ Only the last part can have affixes.
 Class {
 	#name : 'SpellingCompoundSequences',
 	#superclass : 'SpellingDerivationFinder',
+	#instVars : [
+		'flags'
+	],
 	#category : 'Spelling-Core-Checking',
 	#package : 'Spelling-Core',
 	#tag : 'Checking'
@@ -31,6 +34,18 @@ SpellingCompoundSequences >> allowsPrefix: aPrefix [
 		  (aPrefix continuations includes: rules compounds forbidFlag) not ]
 ]
 
+{ #category : 'initialization' }
+SpellingCompoundSequences >> beRemembering [
+	"My answers depend on the parts before, so they are not worth to be kept."
+
+	
+]
+
+{ #category : 'initialization' }
+SpellingCompoundSequences >> beThorough [
+	"My last part has only one explanation."
+]
+
 { #category : 'testing' }
 SpellingCompoundSequences >> checksJoints [
 	"Answer whether the rules for two neighbours, such as CHECKCOMPOUNDDUP, are for my compound words too."
@@ -46,8 +61,11 @@ SpellingCompoundSequences >> entriesOf: aCollection with: anEntry [
 
 { #category : 'finding' }
 SpellingCompoundSequences >> homonymOf: anEntry with: aBlock [
+	"Most words have no flag of a sequence, and they are left out at once."
 
-	anEntry homonymsDo: [ :each | ((each hasFlag: rules needAffixFlag) not and: [ aBlock value: each ]) ifTrue: [ ^ each ] ].
+	anEntry homonymsDo: [ :each |
+			((each flags flags anySatisfy: [ :flag | flags includes: flag ]) and: [
+				 (each hasFlag: rules needAffixFlag) not and: [ aBlock value: each ] ]) ifTrue: [ ^ each ] ].
 	^ nil
 ]
 
@@ -86,6 +104,13 @@ SpellingCompoundSequences >> lastPartsOf: aString after: aCollection do: aBlock 
 ]
 
 { #category : 'finding' }
+SpellingCompoundSequences >> longestStartOf: aString [
+	"Before the last part, only words without affixes can stand."
+
+	^ words startSizeOf: aString
+]
+
+{ #category : 'finding' }
 SpellingCompoundSequences >> partOf: aString after: aCollection [
 	"Answer the part that aString is after the parts of aCollection, before other ones, or nil."
 
@@ -98,4 +123,12 @@ SpellingCompoundSequences >> partOf: aString after: aCollection [
 			         rules compounds sequences anySatisfy: [ :sequence | sequence canStartWith: entries ] ].
 	^ (entry isNil or: [ entry isForCapitals or: [ entry hasFlag: rules forbiddenFlag ] ]) ifFalse: [
 		  SpellingCompoundPart text: aString derivation: (SpellingDerivation entry: entry) ]
+]
+
+{ #category : 'initialization' }
+SpellingCompoundSequences >> setRules: aRules words: aWordTable [
+
+	super setRules: aRules words: aWordTable.
+	flags := IdentitySet new.
+	aRules compounds sequences do: [ :sequence | sequence elements do: [ :each | flags add: each key ] ]
 ]

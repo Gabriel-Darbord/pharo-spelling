@@ -152,6 +152,24 @@ SpellingAffixFileReaderTest >> testNumberOption [
 ]
 
 { #category : 'tests - problems' }
+SpellingAffixFileReaderTest >> testNumberWithUnderscore [
+	"Pharo reads an underscore as a part of a number. In a file of Hunspell the number ends before it."
+
+	| reader |
+	#( 'COMPOUNDMIN 2_' 'COMPOUNDMIN 2_0' ) do: [ :each |
+			reader := self read: each.
+			self assert: reader rules compounds minimumLength equals: 2.
+			self assertEmpty: reader problems ].
+	reader := self read: 'AF 1_
+AF A
+SFX S Y 1_
+SFX S 0 s/1_ .'.
+	self assertEmpty: reader problems.
+	reader rules suffixes do: [ :each | self assert: each continuations flags equals: { $A asInteger } ].
+	self assert: (self problemsIn: 'COMPOUNDMIN _2') equals: #( 'test.aff:1: COMPOUNDMIN needs a number.' )
+]
+
+{ #category : 'tests - problems' }
 SpellingAffixFileReaderTest >> testOptionGivenTwice [
 
 	| reader |
@@ -307,6 +325,19 @@ COMPOUNDFLAGS X')
 SpellingAffixFileReaderTest >> testWrongNumber [
 
 	self assert: (self problemsIn: 'COMPOUNDMIN two') equals: #( 'test.aff:1: COMPOUNDMIN needs a number.' )
+]
+
+{ #category : 'tests - problems' }
+SpellingAffixFileReaderTest >> testWrongRelatedTexts [
+
+	self
+		assert: (self problemsIn: 'MAP 1
+MAP a(')
+		equals: #( 'test.aff:2: A parenthesis in MAP does not close.' ).
+	self
+		assert: (self problemsIn: 'MAP 1
+MAP a()o')
+		equals: #( 'test.aff:2: A group in MAP is empty.' )
 ]
 
 { #category : 'tests - affixes' }

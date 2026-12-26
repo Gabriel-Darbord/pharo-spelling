@@ -6,7 +6,8 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'text',
-		'derivation'
+		'derivation',
+		'isMovable'
 	],
 	#category : 'Spelling-Core-Checking',
 	#package : 'Spelling-Core',
@@ -21,6 +22,13 @@ SpellingCompoundPart class >> text: aString derivation: aDerivation [
 		  yourself
 ]
 
+{ #category : 'initialization' }
+SpellingCompoundPart >> beMovable [
+	"Let more parts follow me. See SpellingMovableCompoundPartFinder."
+
+	isMovable := true
+]
+
 { #category : 'accessing' }
 SpellingCompoundPart >> derivation [
 
@@ -31,6 +39,19 @@ SpellingCompoundPart >> derivation [
 SpellingCompoundPart >> entry [
 
 	^ derivation entry
+]
+
+{ #category : 'initialization' }
+SpellingCompoundPart >> initialize [
+
+	super initialize.
+	isMovable := false
+]
+
+{ #category : 'testing' }
+SpellingCompoundPart >> isMovable [
+
+	^ isMovable
 ]
 
 { #category : 'testing' }

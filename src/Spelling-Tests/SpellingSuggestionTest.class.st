@@ -153,6 +153,26 @@ SpellingSuggestionTest >> testRelatedCharacters [
 ]
 
 { #category : 'tests' }
+SpellingSuggestionTest >> testRelatedNothing [
+	"An empty text in a group is left out. It would match everywhere without end."
+
+	#( 'MAP a(' 'MAP a()' 'MAP ()()' ) do: [ :each |
+			self
+				assert: (self
+						 dictionaryWithRules: {
+								 'MAP 1'.
+								 each.
+								 'MAXNGRAMSUGS 0' }
+						 words: #( 'foo' ))
+				for: 'baax'
+				suggests: #(  ) ].
+	self
+		assert: (self dictionaryWithRules: #( 'MAP 1' 'MAP a()o' 'MAXNGRAMSUGS 0' ) words: #( 'foo' 'boox' ))
+		for: 'baax'
+		suggests: #( 'boox' )
+]
+
+{ #category : 'tests' }
 SpellingSuggestionTest >> testReplacements [
 
 	| dictionary |
@@ -195,6 +215,17 @@ SpellingSuggestionTest >> testSoundsOfWords [
 		for: 'kouf'
 		suggests: #( 'cough' 'rough' ).
 	self assert: (self dictionaryWithRules: #(  ) words: words) for: 'kouf' suggests: #(  )
+]
+
+{ #category : 'tests' }
+SpellingSuggestionTest >> testVeryLongWord [
+	"A word of more than a hundred characters gets no suggestions."
+
+	| dictionary |
+	dictionary := self dictionaryWithRules: #( 'TRY a' 'COMPOUNDFLAG C' 'COMPOUNDMIN 1' ) words: #( 'a/C' 'aa/C' 'aaa/C' ).
+	self denyEmpty: (dictionary suggestionsFor: (String new: 99 withAll: $a) , 'b').
+	self assertEmpty: (dictionary suggestionsFor: (String new: 100 withAll: $a) , 'b').
+	self assert: (dictionary accepts: (String new: 300 withAll: $a))
 ]
 
 { #category : 'tests' }

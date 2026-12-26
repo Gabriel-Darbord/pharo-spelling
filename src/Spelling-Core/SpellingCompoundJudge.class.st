@@ -38,5 +38,6 @@ SpellingCompoundJudge >> setRules: aRules words: aWordTable [
 	super setRules: aRules words: aWordTable.
 	compoundFinder := aRules compounds allowCompounds
 		                  ifTrue: [ SpellingCompoundFinder rules: rules words: words isBeforeHyphen: false ]
-		                  ifFalse: [ SpellingNoCompoundFinder new ]
+		                  ifFalse: [ SpellingNoCompoundFinder new ].
+	compoundFinder beRemembering
 ]

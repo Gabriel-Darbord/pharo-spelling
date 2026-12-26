@@ -27,13 +27,17 @@ SpellingBoundaryPattern >> concerns: aPart before: anotherPart [
 ]
 
 { #category : 'testing' }
+SpellingBoundaryPattern >> hasReplacement [
+	"Answer whether a compound can be written with another text in place of my two."
+
+	^ onlyStems not and: [ replacement isEmptyOrNil not ]
+]
+
+{ #category : 'testing' }
 SpellingBoundaryPattern >> isReplacedIn: aString after: anInteger [
 	"Answer whether my replacement can stand for my two texts, at the joint after this index of aString."
 
-	^ replacement isEmptyOrNil not and: [
-			  onlyStems not and: [
-					  anInteger + replacement size <= aString size and: [
-						  (aString copyFrom: anInteger + 1 to: anInteger + replacement size) = replacement ] ] ]
+	^ self hasReplacement and: [ aString includesSubstring: replacement at: anInteger + 1 ]
 ]
 
 { #category : 'accessing' }

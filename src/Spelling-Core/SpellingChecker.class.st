@@ -100,6 +100,7 @@ SpellingChecker >> askedWordFor: aString [
 
 { #category : 'initialization' }
 SpellingChecker >> beBeforeHyphen [
+	"Hungarian has its own rules for a compound word that a hyphen follows."
 
 	compoundFinder := self compoundFinderBeforeHyphen: true.
 	hyphenChecker := self
@@ -151,13 +152,15 @@ SpellingChecker >> isForbidden: aString [
 
 { #category : 'private' }
 SpellingChecker >> isMistake: aString parts: parts [
-	"Answer whether aString, a compound of three words or more, is rather a simple word with one mistake of typing. Such long compounds are often made up by chance. A number such as `112-es` is not looked at."
+	"Answer whether aString, a compound of three words or more, is rather a simple word with one mistake of typing. Such long compounds are often made up by chance. A number such as `112-es` is not looked at. In Hungarian, the hyphen that follows the word stays with it, so there is almost never such a mistake."
 
 	| list |
 	parts size < 3 ifTrue: [ ^ false ].
 	('-0123456789' includes: aString first) ifTrue: [ ^ false ].
 	list := SpellingSuggestionList new.
-	simpleSuggester copy suggestFor: aString into: list.
+	simpleSuggester copy suggestFor: (parts first isMovable
+			 ifTrue: [ aString , '-' ]
+			 ifFalse: [ aString ]) into: list.
 	^ list isNotEmpty
 ]
 
@@ -174,6 +177,18 @@ SpellingChecker >> isNumber: aString [
 						(afterDigit and: [ '.,-' includes: each ]) ifFalse: [ ^ false ].
 						afterDigit := false ] ].
 	^ afterDigit
+]
+
+{ #category : 'checking' }
+SpellingChecker >> rightFormOf: aString [
+	"Answer the form in which aString is right, or nil when it is wrong. The program of Hunspell also takes a typographic apostrophe for the simple one, in every language."
+
+	| apostrophe simple |
+	(self accepts: aString) ifTrue: [ ^ aString ].
+	apostrophe := Character value: 16r2019.
+	(aString includes: apostrophe) ifFalse: [ ^ nil ].
+	simple := aString copyReplaceAll: apostrophe asString with: ''''.
+	^ (self accepts: simple) ifTrue: [ simple ]
 ]
 
 { #category : 'initialization' }

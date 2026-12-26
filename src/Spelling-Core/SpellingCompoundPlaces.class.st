@@ -8,7 +8,8 @@ Class {
 		'firstFinder',
 		'middleFinder',
 		'lastFinder',
-		'counter'
+		'counter',
+		'isThorough'
 	],
 	#category : 'Spelling-Core-Checking',
 	#package : 'Spelling-Core',
@@ -30,11 +31,32 @@ SpellingCompoundPlaces >> allowsAll: aCollection [
 	^ counter allows: aCollection
 ]
 
+{ #category : 'initialization' }
+SpellingCompoundPlaces >> beRemembering [
+
+	firstFinder beRemembering.
+	middleFinder beRemembering
+]
+
+{ #category : 'initialization' }
+SpellingCompoundPlaces >> beThorough [
+	"Find each way to explain the last part, and not only the first ones."
+
+	isThorough := true
+]
+
 { #category : 'testing' }
 SpellingCompoundPlaces >> checksJoints [
 	"Answer whether the rules for two neighbours, such as CHECKCOMPOUNDDUP, are for my compound words too."
 
 	^ true
+]
+
+{ #category : 'initialization' }
+SpellingCompoundPlaces >> initialize [
+
+	super initialize.
+	isThorough := false
 ]
 
 { #category : 'finding' }
@@ -55,7 +77,15 @@ SpellingCompoundPlaces >> keyFor: aString after: aCollection [
 SpellingCompoundPlaces >> lastPartsOf: aString after: aCollection do: aBlock [
 	"Evaluate aBlock with each part that aString can be after the parts of aCollection, at the end of the word."
 
-	lastFinder partsOf: aString do: aBlock
+	isThorough
+		ifTrue: [ lastFinder allPartsOf: aString do: aBlock ]
+		ifFalse: [ lastFinder partsOf: aString do: aBlock ]
+]
+
+{ #category : 'finding' }
+SpellingCompoundPlaces >> longestStartOf: aString [
+
+	^ firstFinder longestStartOf: aString
 ]
 
 { #category : 'finding' }
@@ -83,6 +113,5 @@ SpellingCompoundPlaces >> setRules: aRules words: aWordTable isBeforeHyphen: aBo
 		               value: false.
 	middleFinder := finder value: SpellingCompoundPartFinder value: aRules compounds middleFlag value: false.
 	lastFinder := finder value: SpellingCompoundPartFinder value: aRules compounds endFlag value: true.
-	counter := SpellingCompoundCounter for: aRules.
-	aBoolean ifTrue: [ counter beBeforeHyphen ]
+	counter := SpellingCompoundCounter for: aRules
 ]

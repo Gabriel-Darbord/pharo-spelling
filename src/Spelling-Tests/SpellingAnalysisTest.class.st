@@ -71,6 +71,30 @@ SpellingAnalysisTest >> testAnalysisWithoutFields [
 ]
 
 { #category : 'tests' }
+SpellingAnalysisTest >> testCompoundOfThree [
+	"The stem keeps the first parts as they are written, and leaves out a last part that says nothing."
+
+	| dictionary |
+	dictionary := self
+		              dictionaryWithRules: #( 'COMPOUNDFLAG C' 'COMPOUNDPERMITFLAG P' 'SFX S Y 1' 'SFX S 0 s/P .' )
+		              words: #( 'foo/C' 'bar/CS' 'baz/CS' ).
+	self assert: dictionary describes: 'foobarsbaz' as: #( 'pa:foo st:foo pa:bars st:bar fl:S pa:baz' ).
+	self assert: dictionary describes: 'barsfoo' as: #( 'pa:bars st:bar fl:S pa:foo' ).
+	self assert: (dictionary stemsOf: 'foobarsbaz') equals: #( 'foobars' ).
+	self assert: (dictionary stemsOf: 'foobarsbazs') equals: #( 'foobarsbaz' ).
+	self assert: (dictionary stemsOf: 'barsfoo') equals: #( 'bars' )
+]
+
+{ #category : 'tests' }
+SpellingAnalysisTest >> testCompoundWithTwoLastParts [
+	"The end of a compound word can have several explanations. One without fields says nothing."
+
+	| dictionary |
+	dictionary := self dictionaryWithRules: #( 'COMPOUNDFLAG C' 'SFX S Y 1' 'SFX S 0 s .' ) words: #( 'foo/C' 'bar/CS' 'bars/C' ).
+	self assert: (dictionary stemsOf: 'foobars') equals: #( 'foo' 'foobar' )
+]
+
+{ #category : 'tests' }
 SpellingAnalysisTest >> testForms [
 
 	self assertCollection: (self drinkDictionary formsOf: 'eat') hasSameElements: #( 'eat' 'eatable' 'eatables' 'ate' )
@@ -106,6 +130,18 @@ SpellingAnalysisTest >> testFormsWithoutForbiddenOne [
 ]
 
 { #category : 'tests' }
+SpellingAnalysisTest >> testPartWithLinkingAffix [
+	"Nothing is said about an affix that is only for the inside of a compound word."
+
+	| dictionary |
+	dictionary := self
+		              dictionaryWithRules: #( 'COMPOUNDFLAG C' 'ONLYINCOMPOUND O' 'COMPOUNDPERMITFLAG P' 'SFX S Y 1' 'SFX S 0 s/PO .' )
+		              words: #( 'foo/CS po:noun' 'bar/C po:noun' ).
+	self assert: dictionary describes: 'foosbar' as: #( 'pa:foos pa:bar st:bar po:noun' ).
+	self assert: (dictionary stemsOf: 'foosbar') equals: #( 'foosbar' )
+]
+
+{ #category : 'tests' }
 SpellingAnalysisTest >> testStems [
 
 	| dictionary |
@@ -113,6 +149,16 @@ SpellingAnalysisTest >> testStems [
 	self assert: (dictionary stemsOf: 'drinks') equals: #( 'drink' ).
 	self assert: (dictionary stemsOf: 'drank') equals: #( 'drink' ).
 	self assert: (dictionary stemsOf: 'undrinkables') equals: #( 'undrinkable' )
+]
+
+{ #category : 'tests' }
+SpellingAnalysisTest >> testStemsOfEachLetterCase [
+	"The word as it is written comes first."
+
+	| dictionary |
+	dictionary := self dictionaryWithRules: #( 'SFX S Y 1' 'SFX S 0 s .' ) words: #( 'Bill/S' 'bill/S' ).
+	self assert: (dictionary stemsOf: 'Bills') equals: #( 'Bill' 'bill' ).
+	self assert: (dictionary stemsOf: 'bills') equals: #( 'bill' )
 ]
 
 { #category : 'tests' }

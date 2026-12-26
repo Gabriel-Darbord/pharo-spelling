@@ -37,35 +37,33 @@ SpellingAnalyzer >> allows: anEntry for: anAskedWord as: aForm [
 
 { #category : 'analysing' }
 SpellingAnalyzer >> analysesOf: aString [
-	"Answer how the dictionary explains aString. The best explanation is the first one."
+	"Answer how the dictionary explains aString. The best explanation is the first one. The word in another letter case can be a compound word when the one as it is written is not, or the other way round."
 
-	| asked |
-	(checker accepts: aString) ifFalse: [ ^ #(  ) ].
-	asked := (checker askedWordFor: aString) ifNil: [ ^ #(  ) ].
-	^ (self analysesOfWord: asked) ifEmpty: [ self analysesOfCompound: asked ]
+	| right asked |
+	right := (checker rightFormOf: aString) ifNil: [ ^ #(  ) ].
+	asked := (checker askedWordFor: right) ifNil: [ ^ #(  ) ].
+	^ Array streamContents: [ :stream |
+			  asked formsDo: [ :form |
+					  | text analyses |
+					  text := rules mirrored: form.
+					  analyses := self analysesOfWord: text for: asked as: form.
+					  stream nextPutAll: (analyses ifEmpty: [ self analysesOfCompound: text for: asked as: form ]) ] ]
 ]
 
 { #category : 'private' }
-SpellingAnalyzer >> analysesOfCompound: anAskedWord [
+SpellingAnalyzer >> analysesOfCompound: aString for: anAskedWord as: aForm [
 
-	anAskedWord formsDo: [ :form |
-			| compounds |
-			compounds := compoundFinder compoundsOf: (rules mirrored: form).
-			compounds := compounds select: [ :parts | self allows: parts first entry for: anAskedWord as: form ].
-			compounds ifNotEmpty: [ ^ compounds collect: [ :parts | self analysisWithParts: parts ] as: Array ] ].
-	^ #(  )
+	^ (compoundFinder compoundsOf: aString)
+		  select: [ :parts | self allows: parts first entry for: anAskedWord as: aForm ]
+		  thenCollect: [ :parts | self analysisWithParts: parts ]
 ]
 
 { #category : 'private' }
-SpellingAnalyzer >> analysesOfWord: anAskedWord [
+SpellingAnalyzer >> analysesOfWord: aString for: anAskedWord as: aForm [
 
 	^ Array streamContents: [ :stream |
-			  anAskedWord formsDo: [ :form |
-					  | text |
-					  text := rules mirrored: form.
-					  finder derivationsOf: text do: [ :derivation |
-						  (self allows: derivation entry for: anAskedWord as: form) ifTrue: [
-							  stream nextPut: (self analysisOf: derivation of: text) ] ] ] ]
+			  finder derivationsOf: aString do: [ :derivation |
+					  (self allows: derivation entry for: anAskedWord as: aForm) ifTrue: [ stream nextPut: (self analysisOf: derivation of: aString) ] ] ]
 ]
 
 { #category : 'analysing' }

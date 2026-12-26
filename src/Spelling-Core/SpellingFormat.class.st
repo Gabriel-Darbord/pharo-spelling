@@ -20,11 +20,20 @@ Class {
 	#tag : 'Reading'
 }
 
+{ #category : 'reading' }
+SpellingFormat class >> numberIn: aString [
+	"Answer the number that the digits at the start of aString make, or nil when there is none. What follows them does not count, as in Hunspell."
+
+	| size |
+	size := (1 to: aString size) detect: [ :index | ((aString at: index) between: $0 and: $9) not ] ifNone: [ aString size + 1 ].
+	^ size = 1 ifFalse: [ Integer readFrom: (aString first: size - 1) ]
+]
+
 { #category : 'private' }
 SpellingFormat >> aliasIn: aString from: aCollection [
 
 	| number |
-	number := Integer readFrom: aString readStream ifFail: [ 0 ].
+	number := (self class numberIn: aString) ifNil: [ 0 ].
 	^ aCollection at: number ifAbsent: [
 			  number = 0 ifFalse: [ SpellingFormatWarning signal: 'There is no alias ' , aString , '.' ].
 			  nil ]

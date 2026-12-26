@@ -37,6 +37,20 @@ SpellingCompoundWordTest >> testCapitalOfLastPart [
 ]
 
 { #category : 'tests' }
+SpellingCompoundWordTest >> testFormThatIsNoLastPart [
+	"The last part takes no prefix with COMPOUNDFORBIDFLAG. It takes a suffix with this flag only when the part has no other affix."
+
+	self
+		assert: (self
+				 dictionaryWithRules:
+					 #( 'COMPOUNDFLAG C' 'COMPOUNDFORBIDFLAG X' 'COMPOUNDPERMITFLAG P' 'PFX A Y 2' 'PFX A 0 pe/P .' 'PFX A 0 pi/PX .'
+					    'SFX B Y 1' 'SFX B 0 sa/PX .' )
+				 words: #( 'bar/C' 'foo/CAB' ))
+		accepts: #( 'barfoo' 'barpefoo' 'barfoosa' )
+		refuses: #( 'barpifoo' 'barpefoosa' )
+]
+
+{ #category : 'tests' }
 SpellingCompoundWordTest >> testFormThatIsNoPart [
 	"A form with COMPOUNDFORBIDFLAG is no part of a compound word when another part or a second suffix follows it."
 
@@ -67,6 +81,23 @@ SpellingCompoundWordTest >> testLongWordTakesLittleTime [
 ]
 
 { #category : 'tests' }
+SpellingCompoundWordTest >> testNoShortestLength [
+	"With a length of 0 a part still has a character."
+
+	self
+		assert: (self
+				 dictionaryWithRules: #( 'CHECKCOMPOUNDCASE' 'CHECKCOMPOUNDTRIPLE' 'COMPOUNDBEGIN C' 'ONLYINCOMPOUND X' 'COMPOUNDMIN 0' )
+				 words: #( 'foo/CX' ))
+		accepts: #(  )
+		refuses: #( 'foo' 'foofoo' 'foob' 'f' ).
+	self
+		assert:
+		(self dictionaryWithRules: #( 'COMPOUNDFLAG C' 'CHECKCOMPOUNDTRIPLE' 'COMPOUNDMIN 0' ) words: #( 'foo/C' 'oat/C' 'a/C' ))
+		accepts: #( 'foofoo' 'afoo' )
+		refuses: #( 'foooat' 'foob' )
+]
+
+{ #category : 'tests' }
 SpellingCompoundWordTest >> testNumberOfParts [
 
 	self
@@ -87,6 +118,18 @@ SpellingCompoundWordTest >> testPartOnlyInside [
 	| dictionary |
 	dictionary := self dictionaryWithRules: #( 'COMPOUNDFLAG C' 'ONLYINCOMPOUND O' ) words: #( 'foo/C' 'pseudo/CO' ).
 	self assert: dictionary accepts: #( 'pseudofoo' ) refuses: #( 'pseudo' )
+]
+
+{ #category : 'tests' }
+SpellingCompoundWordTest >> testPatternWithEmptySide [
+	"A length of 0 does not let a pattern look before the word."
+
+	self
+		assert: (self
+				 dictionaryWithRules: #( 'COMPOUNDFLAG C' 'COMPOUNDMIN 0' 'CHECKCOMPOUNDPATTERN 1' 'CHECKCOMPOUNDPATTERN o b' )
+				 words: #( 'foo/C' 'bar/C' ))
+		accepts: #( 'barfoo' )
+		refuses: #( 'foobar' 'foob' )
 ]
 
 { #category : 'tests' }
@@ -133,6 +176,22 @@ SpellingCompoundWordTest >> testReplacedJoint [
 		              dictionaryWithRules: #( 'COMPOUNDFLAG C' 'CHECKCOMPOUNDPATTERN 1' 'CHECKCOMPOUNDPATTERN o b z' )
 		              words: #( 'moto/C' 'bar/C' ).
 	self assert: dictionary accepts: #( 'motzar' 'barmoto' ) refuses: #( 'motobar' )
+]
+
+{ #category : 'tests' }
+SpellingCompoundWordTest >> testReplacementAtTheEnds [
+	"CHECKCOMPOUNDREP refuses a compound word that a replacement turns into a word. A replacement for the start or the end of a word is not tried."
+
+	| words |
+	words := #( 'veg/C' 'kep/C' 'vegkepp' ).
+	self
+		assert: (self dictionaryWithRules: #( 'COMPOUNDFLAG C' 'CHECKCOMPOUNDREP' 'REP 1' 'REP ^vegkep$ vegkepp' ) words: words)
+		accepts: #( 'vegkep' )
+		refuses: #(  ).
+	self
+		assert: (self dictionaryWithRules: #( 'COMPOUNDFLAG C' 'CHECKCOMPOUNDREP' 'REP 1' 'REP vegkep vegkepp' ) words: words)
+		accepts: #( 'kepveg' )
+		refuses: #( 'vegkep' )
 ]
 
 { #category : 'tests' }

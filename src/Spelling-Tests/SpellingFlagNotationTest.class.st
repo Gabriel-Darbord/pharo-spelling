@@ -22,6 +22,12 @@ SpellingFlagNotationTest >> testCharacters [
 ]
 
 { #category : 'tests' }
+SpellingFlagNotationTest >> testNumberEndsBeforeOtherCharacters [
+
+	self assert: ((SpellingFlagNotation named: 'num') flagsIn: '12_,1_3') equals: #( 12 1 )
+]
+
+{ #category : 'tests' }
 SpellingFlagNotationTest >> testNumbers [
 
 	self assert: ((SpellingFlagNotation named: 'num') flagsIn: '12,2756') equals: #( 12 2756 )
