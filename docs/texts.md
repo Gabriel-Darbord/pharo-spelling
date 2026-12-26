@@ -11,7 +11,8 @@ Each `SpellingMistake` has the word (`text`), its first and last place in the te
 
 A word is a run of letters, digits, and the characters that the dictionary calls
 word characters (`WORDCHARS`). An apostrophe belongs to a word only between two
-letters.
+letters. The typographic apostrophe `’` is taken like the simple one when the dictionary
+has only the simple one.
 
 These things are left out, because they are no language:
 
@@ -63,7 +64,8 @@ checker another object with the same two messages, `includes:` and `includesPart
 (SpellingFindingsPresenter on: (checker findingsInClass: MyClass) dictionary: dictionary) open
 ```
 
-It shows the list. For a selected word it shows the line and the suggestions.
+It shows the list. For a selected word it shows the line, and then the suggestions. For a
+long word they can come some seconds later, and you can go on in the meantime.
 `Replace` changes the comment or the method in the image, `Add word` tells the
 dictionary that the word is right, and `Browse` opens the class or the method.
 

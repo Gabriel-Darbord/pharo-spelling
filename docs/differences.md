@@ -8,9 +8,9 @@ The rules come from the manual,
 [hunspell(5)](https://github.com/hunspell/hunspell/blob/8c69de14178133c8c6f0b57e28c1f34841337c14/man/hunspell.5).
 Where it is silent, they come from questions to the program. Where the program does
 something else than the manual says, the library follows the manual. These cases are
-below, with the sentence of the manual. They are rare: they were found with small
-random dictionaries, and in 120,000 words of real dictionaries no answer about right or
-wrong differed.
+below, with the sentence of the manual. Most of them were found with small random
+dictionaries. In 120,000 words of real text no answer about right or wrong differed.
+In 60,000 Hungarian words that were joined at random, three differed.
 
 ## Which words are right
 
@@ -35,7 +35,33 @@ wrong differed.
 - **`CHECKCOMPOUNDPATTERN` with a replacement** that looks like the characters around
   it: the two do not always find the same parts of the compound.
 - **A wrong line** of an affix file is left out and remembered in `problems`. The
-  program reads some of them in part.
+  program reads some of them in part. An empty group in a `MAP` line, as in `MAP a()`,
+  is such a mistake too.
+- **The typographic apostrophe `’`.** Some dictionaries have only the simple `'` and no
+  `ICONV` line for the other one, such as the Italian one. The program `hunspell` then
+  accepts `l’acqua` like `l'acqua`, and the library does the same, also for stems. The
+  manual says nothing about it. When both signs are in the dictionary, each word needs
+  its own sign. Suggestions are looked for with the sign as it is written.
+- **Very long words.** The program refuses each word of 300 bytes or more, and with a
+  dictionary of one byte for each letter, each word of 100 or more. The library has no
+  such limit.
+
+### Compound words of Hungarian and Dutch
+
+The rules for Hungarian compound words are not in the manual. The manual only names the
+options that are for Hungarian. So these rules come from experiments, and a few answers
+still differ. The reason is not known:
+
+| Word | Library | Program |
+| --- | --- | --- |
+| `fényvisszaverődésfélévszázados-szavazat` | right | wrong |
+| `nyomintatműszál-jobbközép` | wrong | right |
+| `részesedikelővételi-családban` | wrong | right |
+| `kalmoesberoepsbunnenvisserĳ` (Dutch) | right | wrong |
+
+The Hungarian words are the only ones among 60,000 that were joined at random from two
+or three words, some of them with a hyphen. The Dutch word is the only one among 5,984
+words.
 
 ## Suggestions
 
@@ -52,6 +78,9 @@ wrong differed.
 - **Order of equal words.** When two similar words have the same score, the manual
   does not say which one comes first, nor which one is left out when there are too
   many. The library sorts them by their letters.
+- **Long words.** For a word of more than 100 characters the library suggests nothing,
+  because the search would take long. It also ends the search for similar letters
+  (`MAP`) after 1,000 tries that were looked up as compound words.
 - **Letters outside of the Basic Multilingual Plane,** such as an emoji or a Gothic
   letter, count as two letters for the program and as one for the library. This is
   the reason for `utf8_nonbmp.sug`. Manual, on `TRY`: "replacing each letter in turn
@@ -71,8 +100,40 @@ wrong differed.
   words. Manual: "The number of suggested compound words from the same
   1-character-distance type may exceed this."
 
+## Personal words
+
+- **Signs of the file.** When the program adds a word with a slash, such as `and/or`, to
+  the personal file, it writes it as it is. It then reads it as the word `and` with the
+  affixes of `or`. The library writes `and\/or`, and reads the same word again. The
+  program takes this backslash as a letter. The manual says nothing about it. It is the
+  same for a `*` at the start of a word.
+
 ## Stems and forms
 
+The stems of real dictionaries differ more often than right and wrong, see
+[Conformance](conformance.md#stems). The manual says what the fields of an analysis
+mean, but not in which order the analyses come, nor which entries can take part. These
+are the reasons for most of the differences:
+
+- **Order.** For a word with a capital the library names the stems of the word as it is
+  written first, and then those of the word in small letters. The program does it the
+  other way round. For `Dawn` the library answers `Dawn` and `dawn`, the program `dawn`
+  and `Dawn`.
+- **Entries that cannot make the word right.** The program also names stems that explain
+  the word only in another letter case, or only inside a compound word. For the German
+  `Papier` it adds `papier`, which is no word. The library names only the entries that
+  can make the word right.
+- **Derived words of Hungarian.** The program looks for the stem of a derived word among
+  the forms that it can make. So it adds other forms of the same word, such as `mehetett`
+  for `ment`, and it finds no stem for `szolgáltatási`. The library takes the word with
+  its derivational suffix as the stem, so the stem of `szolgáltatási` is
+  `szolgáltatási`.
+- **Ways to cut a compound word.** The library lists all of them, up to a limit. The
+  program leaves some out. For the German `Hybridfahrzeugen` the library also answers
+  `Hybridfahr`.
+- **`ONLYINCOMPOUND` in the last part.** When the last part of a compound word has an
+  affix, and its entry or its prefix has this flag, the program can accept the word and
+  still give no analysis. The library gives one.
 - **Forms without data.** The program generates no form when the model has no
   morphological field. The library then answers the form with the same affix.
 - **Prefixes of the model.** For a model with a described prefix, the library answers
@@ -82,8 +143,6 @@ wrong differed.
   `drinkables` only.
 - **Flags of affixes without a description.** The program leaves out `fl:` of a prefix
   before two suffixes. The library always writes it.
-- **Compound words.** For the last part with affixes the library lists the first
-  explanation, and the program sometimes several.
 
 ## Not in the library
 

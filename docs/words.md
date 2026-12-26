@@ -49,6 +49,9 @@ The suggestions come in this order:
 The first question for suggestions of the last kind takes longer, because the
 library builds an index of the words then.
 
+A word of more than 100 characters gets no suggestions. [Speed](speed.md#suggestions)
+says how long they take.
+
 ## Stems and forms
 
 `stemsOf:` answers the stems of a word. `analysesOf:` says how the dictionary
@@ -62,6 +65,9 @@ dictionary stemsOf: 'walked'. "#('walk')"
 
 `fl:D` says that the affix has the flag `D` and no description. The class comment
 of `SpellingAnalysis` explains the fields.
+
+The stems of the word as it is written come first, and then those of the word in
+small letters. A compound word can have several stems, one for each way to cut it.
 
 `formsOf:like:` answers the forms of a word that are built as a model.
 `formsOf:` answers all forms.
@@ -94,4 +100,6 @@ dictionary usePersonalFile: 'my-words.txt'
 
 The words of the file are taken, and each later change is written to it. The file
 has the format of the personal dictionary of the program `hunspell`, so both can
-use the same file. The class comment of `SpellingPersonalFile` describes it.
+use the same file. Only words with a `/`, or with a `*` at their start, are
+different: the library writes a `\` before these signs, and the program does not know it.
+The class comment of `SpellingPersonalFile` describes the format.

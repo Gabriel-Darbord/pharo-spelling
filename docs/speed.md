@@ -23,9 +23,28 @@ All class comments of Pharo 14, about 2.5 million characters in 10,000 comments,
 checked in about three seconds. All code of the image, with its strings and names,
 takes about half a minute.
 
+### Suggestions
+
 Suggestions take much longer than a check: some hundredths of a second for a word
-in English, and more for a dictionary with many forms. So a list of mistakes looks
-for them only when you ask.
+in English, and more for a dictionary with many forms. They take longest for long words
+where the language has compound words. For this table, right words were joined at random,
+cut to a length, and one letter was made wrong. The time is the median of six words:
+
+| Dictionary | 20 letters | 40 letters | 60 letters | 100 letters |
+| --- | ---: | ---: | ---: | ---: |
+| English | 0.04 s | 0.09 s | 0.15 s | 0.22 s |
+| German | 0.16 s | 0.25 s | 0.36 s | 0.55 s |
+| Hungarian | 0.52 s | 1.6 s | 2.3 s | 2.6 s |
+| Dutch | 0.40 s | 0.83 s | 1.7 s | 3.6 s |
+
+A real word can take longer than these: `Rechtsschutzversicherungsgesellschafften` takes
+1.0 s in German. The slowest word of all these took 3.8 s.
+
+A word of more than 100 characters gets no suggestions, because each letter more takes
+more time. A check has no such limit: a word of 3,000 letters takes less than 0.03 s.
+
+So a list of mistakes looks for suggestions only when you ask. The window for Pharo code
+looks for them in the background, and you can go on while it does.
 
 ## Three designs
 

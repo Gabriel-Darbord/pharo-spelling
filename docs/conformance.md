@@ -41,6 +41,17 @@ swapped with the next one. The dictionaries are those of LibreOffice, at the com
 
 **Right or wrong: all answers are the same,** for the 120,000 words.
 
+Real text has few long compound words. So words of the dictionary and of the text were
+also joined at random, two or three together and some of them with a hyphen:
+
+| Dictionary | Joined words | Differences |
+| --- | ---: | ---: |
+| German | 40,000 | 0 |
+| Hungarian | 60,000 | 3 |
+
+A sample of 5,984 Dutch words, made like the others, has one difference. The four words
+are in [Differences from Hunspell](differences.md#compound-words-of-hungarian-and-dutch).
+
 **Suggestions,** for the words that both refuse:
 
 | Dictionary | Text | Refused | First the same | First five the same | All the same |
@@ -54,6 +65,25 @@ swapped with the next one. The dictionaries are those of LibreOffice, at the com
 
 "The same" means the same words in the same order. When there are fewer than five,
 all of them must be the same.
+
+### Stems
+
+From each sample 1,000 right words were drawn at random, and their stems were compared:
+
+| Dictionary | The same | Other order | Only the program has more, and these are no words | Other differences |
+| --- | ---: | ---: | ---: | ---: |
+| English | 974 | 25 | 0 | 1 |
+| French | 978 | 18 | 0 | 4 |
+| German | 808 | 21 | 106 | 65 |
+| Hungarian | 943 | 10 | 0 | 47 |
+| Italian | 999 | 1 | 0 | 0 |
+| Russian | 998 | 2 | 0 | 0 |
+
+"No words" are stems such as `papier` for the German `Papier`: the dictionary refuses
+them when they stand alone. Most of the other German differences are stems that the
+program takes from an entry for the inside of compound words. The Hungarian ones are
+derived words. [Differences from Hunspell](differences.md#stems-and-forms) explains
+both.
 
 ### Why suggestions differ
 
@@ -115,7 +145,8 @@ comparison report
 ```
 
 `comparison differences` holds each word with other suggestions, and
-`comparison verdicts` each word with another answer. The first two steps take seconds.
+`comparison verdicts` each word with another answer. `stemsFor:with:` asks the program
+for stems, to compare them with those of `stemsOf:`. The first two steps take seconds.
 The suggestions take minutes, and more than half an hour for French, German and
 Hungarian.
 
