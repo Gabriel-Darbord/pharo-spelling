@@ -1,0 +1,4 @@
+.DS_Store
+
+# Dictionaries and the test files of Hunspell, which scripts/ fetches
+/external/

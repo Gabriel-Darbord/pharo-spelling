@@ -1,0 +1,17 @@
+SmalltalkCISpec {
+  #loading : [
+    SCIMetacelloLoadSpec {
+      #baseline : 'Spelling',
+      #directory : 'src',
+      #load : [ 'all' ]
+    }
+  ],
+  #testing : {
+    #packages : [
+      'Spelling-Tests',
+      'Spelling-Pharo-Tests',
+      'Spelling-Spec-Tests',
+      'Spelling-Conformance-Tests'
+    ]
+  }
+}
