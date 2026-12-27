@@ -1,7 +1,7 @@
 "
 I answer whether a word is right. I convert the word, take off the dots at its end, try the forms that its letter case allows, and at last cut it at the break points.
 
-- hyphenChecker: the checker for what stands before a hyphen. It is another one only in Hungarian, see SpellingMovableCompoundPartFinder.
+- hyphenCompoundFinder: finds the compound words that are only right before a hyphen. It finds some only in Hungarian, see SpellingMovableCompoundPartFinder.
 "
 Class {
 	#name : 'SpellingChecker',
@@ -11,8 +11,8 @@ Class {
 		'words',
 		'finder',
 		'compoundFinder',
-		'hyphenChecker',
-		'simpleSuggester'
+		'simpleSuggester',
+		'hyphenCompoundFinder'
 	],
 	#category : 'Spelling-Core-Checking',
 	#package : 'Spelling-Core',
@@ -42,6 +42,16 @@ SpellingChecker >> accepts: aString [
 ]
 
 { #category : 'private' }
+SpellingChecker >> accepts: aString before: aText depth: anInteger [
+	"Answer whether aString is right before aText, where a word was cut. In Hungarian, it can also be a word that is written with a hyphen at its end."
+
+	^ (self accepts: aString depth: anInteger) or: [
+			  rules isHungarian and: [
+				  aText = '-' and: [
+					  (self askedWordFor: aString , aText) ifNil: [ false ] ifNotNil: [ :asked | (self verdictOn: asked) = true ] ] ] ]
+]
+
+{ #category : 'private' }
 SpellingChecker >> accepts: aString cutAt: aBreakPoint depth: anInteger [
 
 	| text index size |
@@ -49,13 +59,12 @@ SpellingChecker >> accepts: aString cutAt: aBreakPoint depth: anInteger [
 	size := text size.
 	aString size > size ifFalse: [ ^ false ].
 	aBreakPoint atStart ifTrue: [ ^ (aString beginsWith: text) and: [ self accepts: (aString allButFirst: size) depth: anInteger ] ].
-	aBreakPoint atEnd ifTrue: [
-		^ (aString endsWith: text) and: [ (self checkerBefore: aBreakPoint) accepts: (aString allButLast: size) depth: anInteger ] ].
+	aBreakPoint atEnd ifTrue: [ ^ (aString endsWith: text) and: [ self accepts: (aString allButLast: size) depth: anInteger ] ].
 	index := aString indexOfSubCollection: text.
 	2 timesRepeat: [
 			(index < 2 or: [ index + size > aString size ]) ifTrue: [ ^ false ].
 			((self accepts: (aString allButFirst: index + size - 1) depth: anInteger) and: [
-				 (self checkerBefore: aBreakPoint) accepts: (aString first: index - 1) depth: anInteger ]) ifTrue: [ ^ true ].
+				 self accepts: (aString first: index - 1) before: text depth: anInteger ]) ifTrue: [ ^ true ].
 			index := aString indexOfSubCollection: text startingAt: index + 1 ].
 	^ false
 ]
@@ -99,28 +108,28 @@ SpellingChecker >> askedWordFor: aString [
 ]
 
 { #category : 'initialization' }
-SpellingChecker >> beBeforeHyphen [
-	"Hungarian has its own rules for a compound word that a hyphen follows."
-
-	compoundFinder := self compoundFinderBeforeHyphen: true.
-	hyphenChecker := self
-]
-
-{ #category : 'initialization' }
-SpellingChecker >> checkerBefore: aBreakPoint [
-	"Answer the checker for the part of a word before aBreakPoint."
-
-	^ aBreakPoint text = '-'
-		  ifTrue: [ hyphenChecker ]
-		  ifFalse: [ self ]
-]
-
-{ #category : 'initialization' }
 SpellingChecker >> compoundFinderBeforeHyphen: aBoolean [
 
 	^ rules compounds allowCompounds
 		  ifTrue: [ SpellingCompoundFinder rules: rules words: words isBeforeHyphen: aBoolean ]
 		  ifFalse: [ SpellingNoCompoundFinder new ]
+]
+
+{ #category : 'private' }
+SpellingChecker >> compoundOf: aString [
+	"Answer the parts that aString is made of, or nil."
+
+	^ (compoundFinder compoundOf: aString) ifNil: [
+		  (aString size > 1 and: [ aString last = $- ]) ifTrue: [ hyphenCompoundFinder compoundOf: aString allButLast ] ]
+]
+
+{ #category : 'private' }
+SpellingChecker >> hasForbiddenPart: aString [
+	"Answer whether aString is forbidden, or a part of it between two break points."
+
+	(self isForbiddenWord: aString) ifTrue: [ ^ true ].
+	^ rules breakPoints anySatisfy: [ :each |
+		  (each atStart or: [ each atEnd ]) not and: [ (aString splitOn: each text) anySatisfy: [ :part | self isForbiddenWord: part ] ] ]
 ]
 
 { #category : 'private' }
@@ -151,16 +160,21 @@ SpellingChecker >> isForbidden: aString [
 ]
 
 { #category : 'private' }
+SpellingChecker >> isForbiddenWord: aString [
+	"Answer whether the dictionary forbids aString in one of its letter cases."
+
+	^ (self askedWordFor: aString) ifNil: [ false ] ifNotNil: [ :asked | (self verdictOn: asked) = false ]
+]
+
+{ #category : 'private' }
 SpellingChecker >> isMistake: aString parts: parts [
-	"Answer whether aString, a compound of three words or more, is rather a simple word with one mistake of typing. Such long compounds are often made up by chance. A number such as `112-es` is not looked at. In Hungarian, the hyphen that follows the word stays with it, so there is almost never such a mistake."
+	"Answer whether aString, a compound of three words or more, is rather a simple word with one mistake of typing. Such long compounds are often made up by chance. A number such as `112-es` is not looked at."
 
 	| list |
 	parts size < 3 ifTrue: [ ^ false ].
 	('-0123456789' includes: aString first) ifTrue: [ ^ false ].
 	list := SpellingSuggestionList new.
-	simpleSuggester copy suggestFor: (parts first isMovable
-			 ifTrue: [ aString , '-' ]
-			 ifFalse: [ aString ]) into: list.
+	simpleSuggester copy suggestFor: aString into: list.
 	^ list isNotEmpty
 ]
 
@@ -181,14 +195,14 @@ SpellingChecker >> isNumber: aString [
 
 { #category : 'checking' }
 SpellingChecker >> rightFormOf: aString [
-	"Answer the form in which aString is right, or nil when it is wrong. The program of Hunspell also takes a typographic apostrophe for the simple one, in every language."
+	"Answer the form in which aString is right, or nil when it is wrong. The program of Hunspell also takes a typographic apostrophe for the simple one, in every language. Here a forbidden word stays wrong."
 
 	| apostrophe simple |
 	(self accepts: aString) ifTrue: [ ^ aString ].
 	apostrophe := Character value: 16r2019.
 	(aString includes: apostrophe) ifFalse: [ ^ nil ].
 	simple := aString copyReplaceAll: apostrophe asString with: ''''.
-	^ (self accepts: simple) ifTrue: [ simple ]
+	^ ((self accepts: simple) and: [ (self hasForbiddenPart: aString) not ]) ifTrue: [ simple ]
 ]
 
 { #category : 'initialization' }
@@ -198,9 +212,10 @@ SpellingChecker >> setRules: aRules words: aWordTable [
 	words := aWordTable.
 	finder := SpellingDerivationFinder rules: rules words: words.
 	compoundFinder := self compoundFinderBeforeHyphen: false.
-	simpleSuggester := SpellingTypingSuggester rules: rules judge: (SpellingWordJudge rules: rules words: words).
-	hyphenChecker := self.
-	rules isHungarian ifTrue: [ hyphenChecker := self copy beBeforeHyphen ]
+	hyphenCompoundFinder := rules isHungarian
+		                        ifTrue: [ self compoundFinderBeforeHyphen: true ]
+		                        ifFalse: [ SpellingNoCompoundFinder new ].
+	simpleSuggester := SpellingTypingSuggester rules: rules judge: (SpellingWordJudge rules: rules words: words)
 ]
 
 { #category : 'private' }
@@ -233,7 +248,7 @@ SpellingChecker >> verdictOn: aForm for: anAskedWord ifRefused: aBlock [
 			entry isForCapitals ifFalse: [
 					aBlock value.
 					^ nil ] ].
-	(compoundFinder compoundOf: form) ifNotNil: [ :parts |
+	(self compoundOf: form) ifNotNil: [ :parts |
 			(rules refusesUseOf: parts first entry) ifTrue: [ ^ false ].
 			(anAskedWord allows: parts first entry as: aForm) ifFalse: [
 					aBlock value.

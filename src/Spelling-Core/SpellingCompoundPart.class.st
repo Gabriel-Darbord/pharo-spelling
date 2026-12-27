@@ -1,5 +1,7 @@
 "
 I am one part of a compound word: the text as it stands in the word, and how the dictionary makes it.
+
+I can also be a refused part: a forbidden word with an affix. As in Hunspell, the search ends when it meets me.
 "
 Class {
 	#name : 'SpellingCompoundPart',
@@ -7,7 +9,8 @@ Class {
 	#instVars : [
 		'text',
 		'derivation',
-		'isMovable'
+		'isMovable',
+		'isRefused'
 	],
 	#category : 'Spelling-Core-Checking',
 	#package : 'Spelling-Core',
@@ -29,6 +32,12 @@ SpellingCompoundPart >> beMovable [
 	isMovable := true
 ]
 
+{ #category : 'initialization' }
+SpellingCompoundPart >> beRefused [
+
+	isRefused := true
+]
+
 { #category : 'accessing' }
 SpellingCompoundPart >> derivation [
 
@@ -45,13 +54,20 @@ SpellingCompoundPart >> entry [
 SpellingCompoundPart >> initialize [
 
 	super initialize.
-	isMovable := false
+	isMovable := false.
+	isRefused := false
 ]
 
 { #category : 'testing' }
 SpellingCompoundPart >> isMovable [
 
 	^ isMovable
+]
+
+{ #category : 'testing' }
+SpellingCompoundPart >> isRefused [
+
+	^ isRefused
 ]
 
 { #category : 'testing' }

@@ -47,10 +47,18 @@ also joined at random, two or three together and some of them with a hyphen:
 | Dictionary | Joined words | Differences |
 | --- | ---: | ---: |
 | German | 40,000 | 0 |
-| Hungarian | 60,000 | 3 |
+| Hungarian | 60,000 | 0 |
 
-A sample of 5,984 Dutch words, made like the others, has one difference. The four words
-are in [Differences from Hunspell](differences.md#compound-words-of-hungarian-and-dutch).
+A sample of 5,984 Dutch words, made like the others, has no difference either.
+
+Forbidden words have rules of their own in compound words. So more words were made from
+the dictionaries:
+
+| Words | Dictionaries | Words for each | Differences |
+| --- | --- | ---: | ---: |
+| Joined at random | Danish, Dutch, German, Hungarian, Swedish | 20,000 | 0 |
+| Joined with a forbidden word | Danish, Dutch, German, Hungarian, Swedish | 12,000 | 0 |
+| Joined with a form of a forbidden word | German, Hungarian, Swedish | 6,000 | 0 |
 
 **Suggestions,** for the words that both refuse:
 
@@ -110,9 +118,9 @@ both.
    The French dictionary has 25 `MAP` lines, which ask for many tries. For
    `Hanna-Barbera` the program suggests nothing. When these lines are taken out of the
    dictionary, it suggests ten words. Long Hungarian compound words also need more time
-   than the program has. In the Dutch sample the program suggests nothing for 210 of the
-   3,937 refused words, most of them long compound words, and the library has suggestions
-   for them. The first suggestion is the same for 94.4 % of the Dutch words.
+   than the program has. In the Dutch sample the program suggests nothing for 211 of the
+   3,938 refused words, most of them long compound words, and the library has suggestions
+   for them. The first suggestion is the same for 94.3 % of the Dutch words.
 3. **Few other cases:** words with an inner capital, words of two letters with an accent,
    and words that end in two dots. [Differences from Hunspell](differences.md#suggestions)
    describes them. A small rest, about 3 % of the differences and more in
@@ -149,7 +157,7 @@ comparison report
 `comparison differences` holds each word with other suggestions, and
 `comparison verdicts` each word with another answer. `stemsFor:with:` asks the program
 for stems, to compare them with those of `stemsOf:`. The first two steps take seconds.
-The suggestions take minutes: about 4 for English, 20 for Hungarian and German, and 50 for
+The suggestions take minutes: about 4 for English, 20 to 30 for Hungarian and German, and 50 for
 French.
 
 ## Do the checks find a mistake?

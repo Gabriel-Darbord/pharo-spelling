@@ -10,7 +10,7 @@ Where it is silent, they come from questions to the program. Where the program d
 something else than the manual says, the library follows the manual. These cases are
 below, with the sentence of the manual. Most of them were found with small random
 dictionaries. In 120,000 words of real text no answer about right or wrong differed.
-In 60,000 Hungarian words that were joined at random, three differed.
+In 100,000 Hungarian and German words that were joined at random, none differed either.
 
 ## Which words are right
 
@@ -41,27 +41,33 @@ In 60,000 Hungarian words that were joined at random, three differed.
   `ICONV` line for the other one, such as the Italian one. The program `hunspell` then
   accepts `l’acqua` like `l'acqua`, and the library does the same, also for stems. The
   manual says nothing about it. When both signs are in the dictionary, each word needs
-  its own sign. Suggestions are looked for with the sign as it is written.
+  its own sign. Suggestions are looked for with the sign as it is written. A word that is
+  forbidden with `’` is wrong for the library. The program still accepts it when the
+  dictionary has the word with `'`.
+- **`IGNORE` and capitals.** When an entry has a capital letter and also a character of
+  `IGNORE`, the two can disagree about the forms of this entry in capitals. This was seen
+  only in random dictionaries, where `IGNORE` has letters such as `aeiou`.
 - **Very long words.** The program refuses each word of 300 bytes or more, and with a
   dictionary of one byte for each letter, each word of 100 or more. The library has no
   such limit.
 
-### Compound words of Hungarian and Dutch
+### Rules that are not in the manual
 
-The rules for Hungarian compound words are not in the manual. The manual only names the
-options that are for Hungarian. So these rules come from experiments, and a few answers
-still differ. The reason is not known:
+The manual says little about some compound words. For these the library follows the
+program. The rules come from experiments, and the samples in
+[Conformance](conformance.md#six-real-dictionaries) check them:
 
-| Word | Library | Program |
-| --- | --- | --- |
-| `fényvisszaverődésfélévszázados-szavazat` | right | wrong |
-| `nyomintatműszál-jobbközép` | wrong | right |
-| `részesedikelővételi-családban` | wrong | right |
-| `kalmoesberoepsbunnenvisserĳ` (Dutch) | right | wrong |
+- **Compound words of Hungarian.** The manual only names the options that are for
+  Hungarian. It does not say how a compound word with a hyphen is cut, nor which first
+  parts may stand before the hyphen.
+- **Forbidden words in a compound word.** When the last part is a forbidden word, the
+  compound word is wrong, even when this part can be cut into smaller words. A forbidden
+  word at the start does not have this effect, unless it has an affix. In Hungarian a
+  forbidden word can be right before a hyphen, as in `hidegvíz-csap`.
 
-The Hungarian words are the only ones among 60,000 that were joined at random from two
-or three words, some of them with a hyphen. The Dutch word is the only one among 5,984
-words.
+In small random dictionaries for compound words, 20 of about 843,000 words still get
+another answer. In these dictionaries an affix has the flag of `COMPOUNDFORBIDFLAG`, or
+is there twice.
 
 ## Suggestions
 

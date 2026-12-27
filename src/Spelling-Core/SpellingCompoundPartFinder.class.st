@@ -64,13 +64,13 @@ SpellingCompoundPartFinder >> allowsPrefix: aPrefix [
 
 { #category : 'private' }
 SpellingCompoundPartFinder >> allowsSuffix: aSuffix after: aPrefix before: anOuterSuffix [
-	"At the end of the word, a suffix that is only for the inside needs a prefix before the stem, or must add nothing. A suffix that forbids compounds can stand there only as the single affix, and such a prefix cannot."
+	"At the end of the word, a suffix that is only for the inside needs a prefix before the stem, or must add nothing. A suffix that forbids compounds cannot stand there before a second suffix, and such a prefix cannot stand there at all."
 
 	isLast ifFalse: [
 			^ (anOuterSuffix isNotNil or: [ self allowsInside: aSuffix ]) and: [
 				  super allowsSuffix: aSuffix after: aPrefix before: anOuterSuffix ] ].
 	(aPrefix isNotNil and: [ self forbidsCompounds: aPrefix ]) ifTrue: [ ^ false ].
-	((aPrefix isNotNil or: [ anOuterSuffix isNotNil ]) and: [ self forbidsCompounds: aSuffix ]) ifTrue: [ ^ false ].
+	(anOuterSuffix isNotNil and: [ self forbidsCompounds: aSuffix ]) ifTrue: [ ^ false ].
 	^ (aPrefix isNotNil or: [ aSuffix text isEmpty or: [ (self isOnlyInside: aSuffix) not ] ]) and: [
 		  super allowsSuffix: aSuffix after: aPrefix before: anOuterSuffix ]
 ]
@@ -98,6 +98,13 @@ SpellingCompoundPartFinder >> entryAsWritten: anEntry [
 ]
 
 { #category : 'private' }
+SpellingCompoundPartFinder >> forbidsCompoundAtEnd: aDerivation [
+	"Answer whether aDerivation has a suffix that forbids compounds. As the single affix, it can still be at the end of a compound word."
+
+	^ aDerivation prefix isNotNil and: [ aDerivation suffix isNotNil and: [ self forbidsCompounds: aDerivation suffix ] ]
+]
+
+{ #category : 'private' }
 SpellingCompoundPartFinder >> forbidsCompounds: anAffix [
 
 	^ anAffix continuations includes: rules compounds forbidFlag
@@ -119,13 +126,13 @@ SpellingCompoundPartFinder >> isForTheEnd: aSuffix [
 
 { #category : 'private' }
 SpellingCompoundPartFinder >> isForbidden: aString [
-	"Answer whether the entry that aString is at my place is a forbidden word, or only for words in capitals."
+	"Answer whether aString is a forbidden word at my place, or only for words in capitals. It can also be a forbidden word with an affix."
 
-	| entry |
-	entry := words at: aString.
-	entry ifNil: [ ^ false ].
-	entry := self entryAsWritten: entry.
-	^ entry isNotNil and: [ self isUnusable: entry ]
+	| derivation |
+	derivation := ((words at: aString) ifNotNil: [ :first | self entryAsWritten: first ])
+		              ifNil: [ self affixedDerivationOf: aString ]
+		              ifNotNil: [ :entry | SpellingDerivation entry: entry ].
+	^ derivation isNotNil and: [ self isUnusable: derivation entry ]
 ]
 
 { #category : 'private' }
@@ -181,13 +188,17 @@ SpellingCompoundPartFinder >> partsOf: aString do: aBlock [
 
 { #category : 'private' }
 SpellingCompoundPartFinder >> refuses: aDerivation [
+	"The derivation is found already, so that no other one is tried."
 
-	^ (self isUnusable: aDerivation entry) or: [ isLast not and: [ aDerivation isContinuedBy: rules compounds forbidFlag ] ]
+	(self isUnusable: aDerivation entry) ifTrue: [ ^ true ].
+	^ isLast
+		  ifTrue: [ self forbidsCompoundAtEnd: aDerivation ]
+		  ifFalse: [ aDerivation isContinuedBy: rules compounds forbidFlag ]
 ]
 
 { #category : 'private' }
 SpellingCompoundPartFinder >> searchPartOf: aString [
-	"The first explanation decides, as in Hunspell."
+	"The first explanation decides, as in Hunspell. When it is a forbidden word with an affix, answer a refused part."
 
 	| entry derivation |
 	entry := words at: aString.
@@ -195,7 +206,12 @@ SpellingCompoundPartFinder >> searchPartOf: aString [
 			(self isForbiddenInside: entry) ifTrue: [ ^ nil ].
 			entry := self entryAsWritten: entry ].
 	derivation := entry ifNil: [ self affixedDerivationOf: aString ] ifNotNil: [ SpellingDerivation entry: entry ].
-	^ (derivation isNil or: [ self refuses: derivation ]) ifFalse: [ SpellingCompoundPart text: aString derivation: derivation ]
+	derivation ifNil: [ ^ nil ].
+	(self refuses: derivation) ifFalse: [ ^ SpellingCompoundPart text: aString derivation: derivation ].
+	^ (derivation isAffixed and: [ self isUnusable: derivation entry ]) ifTrue: [
+			  (SpellingCompoundPart text: aString derivation: derivation)
+				  beRefused;
+				  yourself ]
 ]
 
 { #category : 'initialization' }

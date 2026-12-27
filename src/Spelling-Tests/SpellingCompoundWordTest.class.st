@@ -37,17 +37,51 @@ SpellingCompoundWordTest >> testCapitalOfLastPart [
 ]
 
 { #category : 'tests' }
-SpellingCompoundWordTest >> testFormThatIsNoLastPart [
-	"The last part takes no prefix with COMPOUNDFORBIDFLAG. It takes a suffix with this flag only when the part has no other affix."
+SpellingCompoundWordTest >> testForbiddenEnd [
+	"A forbidden word is not the end of a longer one when it can be cut into three parts or more. As two parts, it can be the end."
 
 	self
-		assert: (self
-				 dictionaryWithRules:
-					 #( 'COMPOUNDFLAG C' 'COMPOUNDFORBIDFLAG X' 'COMPOUNDPERMITFLAG P' 'PFX A Y 2' 'PFX A 0 pe/P .' 'PFX A 0 pi/PX .'
-					    'SFX B Y 1' 'SFX B 0 sa/PX .' )
-				 words: #( 'bar/C' 'foo/CAB' ))
+		assert:
+		(self
+			 dictionaryWithRules: #( 'COMPOUNDFLAG C' 'FORBIDDENWORD F' )
+			 words: #( 'foo/C' 'bar/C' 'word/C' 'foobar/F' 'barwordfoo/F' ))
+		accepts: #( 'barword' 'wordfoobar' )
+		refuses: #( 'foobar' 'barwordfoo' 'foobarwordfoo' )
+]
+
+{ #category : 'tests' }
+SpellingCompoundWordTest >> testForbiddenForm [
+	"A forbidden word with an affix is no last part, and no other way to cut the word is tried. The same is true for an earlier part."
+
+	| rules |
+	rules := #( 'COMPOUNDFLAG C' 'FORBIDDENWORD F' 'PFX U Y 1' 'PFX U 0 un/C .' 'SFX S Y 1' 'SFX S 0 s .' ).
+	self
+		assert: (self dictionaryWithRules: rules words: #( 'foo/C' 'house/C' 'boats/C' 'houseboat/FCS' ))
+		accepts: #( 'fooboats' )
+		refuses: #( 'houseboats' 'foohouseboats' ).
+	self assert: (self dictionaryWithRules: rules words: #( 'do/U' 'undone/C' 'bar/C' )) accepts: #( 'undonebar' ) refuses: #(  ).
+	self
+		assert: (self dictionaryWithRules: rules words: #( 'do/UF' 'undone/C' 'bar/C' ))
+		accepts: #( 'undone' 'barundone' )
+		refuses: #( 'undonebar' )
+]
+
+{ #category : 'tests' }
+SpellingCompoundWordTest >> testFormThatIsNoLastPart [
+	"The last part takes no prefix with COMPOUNDFORBIDFLAG. It takes a suffix with this flag only when the part has no other affix. When the part has a prefix too, no other way to make it is tried."
+
+	| rules words |
+	rules := #( 'COMPOUNDFLAG C' 'COMPOUNDFORBIDFLAG X' 'COMPOUNDPERMITFLAG P' 'PFX A Y 2' 'PFX A 0 pe/P .' 'PFX A 0 pi/PX .'
+	            'SFX B Y 1' 'SFX B 0 sa/PX .' 'SFX D Y 1' 'SFX D 0 sa .' ).
+	words := #( 'bar/C' 'foo/CAB' ).
+	self
+		assert: (self dictionaryWithRules: rules words: words)
 		accepts: #( 'barfoo' 'barpefoo' 'barfoosa' )
-		refuses: #( 'barpifoo' 'barpefoosa' )
+		refuses: #( 'barpifoo' 'barpefoosa' ).
+	self
+		assert: (self dictionaryWithRules: rules words: (words copyWith: 'pefoo/CD'))
+		accepts: #( 'pefoosa' 'barpefoo' )
+		refuses: #( 'barpefoosa' )
 ]
 
 { #category : 'tests' }
@@ -263,11 +297,16 @@ SpellingCompoundWordTest >> testUsualMistakes [
 { #category : 'tests' }
 SpellingCompoundWordTest >> testWordsWrittenApart [
 
-	| words |
-	words := #( 'foo/C' 'bar/C' ).
-	self assert: (self dictionaryWithRules: #( 'COMPOUNDFLAG C' ) words: words) accepts: #( 'foobar' ) refuses: #(  ).
+	| rules words |
+	rules := #( 'COMPOUNDFLAG C' 'SFX S Y 1' 'SFX S 0 s .' ).
+	words := #( 'foo/C' 'bar/CS' ).
+	self assert: (self dictionaryWithRules: rules words: words) accepts: #( 'foobar' 'foobars' ) refuses: #(  ).
 	self
-		assert: (self dictionaryWithRules: #( 'COMPOUNDFLAG C' ) words: (words copyWith: 'foo bar'))
+		assert: (self dictionaryWithRules: rules words: (words copyWith: 'foo bar'))
+		accepts: #( 'barfoo' 'foobars' )
+		refuses: #( 'foobar' ).
+	self
+		assert: (self dictionaryWithRules: rules words: (words copyWith: 'foo bar/S'))
 		accepts: #( 'barfoo' )
-		refuses: #( 'foobar' )
+		refuses: #( 'foobar' 'foobars' )
 ]

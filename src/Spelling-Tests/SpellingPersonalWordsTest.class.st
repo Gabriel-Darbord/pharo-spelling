@@ -80,6 +80,19 @@ SpellingPersonalWordsTest >> testForbid [
 ]
 
 { #category : 'tests' }
+SpellingPersonalWordsTest >> testForbidWithTypographicApostrophe [
+	"The dictionary has only the simple apostrophe, and takes the other one for it. A forbidden word stays wrong all the same."
+
+	dictionary := self dictionaryWithRules: #(  ) words: #( 'l''acqua' 'l''amico' ).
+	self assert: dictionary accepts: #( 'l\u2019acqua' ) refuses: #(  ).
+	dictionary forbid: (self text: 'l\u2019acqua').
+	self
+		assert: dictionary
+		accepts: #( 'l''acqua' 'l\u2019amico' )
+		refuses: #( 'l\u2019acqua' 'L\u2019acqua' 'L\u2019ACQUA' 'l\u2019acqua.' 'l\u2019amico-l\u2019acqua' )
+]
+
+{ #category : 'tests' }
 SpellingPersonalWordsTest >> testRemove [
 
 	dictionary add: 'Pharo'.

@@ -59,15 +59,12 @@ SpellingAskedWord >> formsAfterApostropheIn: aString do: aBlock [
 
 { #category : 'accessing' }
 SpellingAskedWord >> formsDo: aBlock [
-	"Evaluate aBlock with the forms that can be in the dictionary, in the order of Hunspell."
+	"Evaluate aBlock with the forms that can be in the dictionary, in the order of Hunspell. A letter that is not ignored as a capital can be ignored as a small letter."
 
-	aBlock value: word.
-	(isDotted and: [ kind ~= #capitalized ]) ifTrue: [ aBlock value: word , '.' ].
-	kind = #mixedCapitalized ifTrue: [ aBlock value: (rules casing uncapitalized: word) ].
-	kind = #capitals ifTrue: [ self formsOfCapitalsDo: aBlock ].
-	kind = #capitalized ifTrue: [
-			self smallFormsDo: aBlock.
-			isDotted ifTrue: [ aBlock value: word , '.' ] ]
+	self writtenFormsDo: [ :each |
+			aBlock value: (each == word
+					 ifTrue: [ each ]
+					 ifFalse: [ rules withoutIgnoredCharacters: each ]) ]
 ]
 
 { #category : 'private' }
@@ -190,4 +187,16 @@ SpellingAskedWord >> smallFormsDo: aBlock [
 SpellingAskedWord >> word [
 
 	^ word
+]
+
+{ #category : 'private' }
+SpellingAskedWord >> writtenFormsDo: aBlock [
+
+	aBlock value: word.
+	(isDotted and: [ kind ~= #capitalized ]) ifTrue: [ aBlock value: word , '.' ].
+	kind = #mixedCapitalized ifTrue: [ aBlock value: (rules casing uncapitalized: word) ].
+	kind = #capitals ifTrue: [ self formsOfCapitalsDo: aBlock ].
+	kind = #capitalized ifTrue: [
+			self smallFormsDo: aBlock.
+			isDotted ifTrue: [ aBlock value: word , '.' ] ]
 ]

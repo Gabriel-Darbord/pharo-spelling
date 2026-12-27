@@ -40,6 +40,16 @@ SpellingWordPartsTest >> testIgnoredCharacters [
 ]
 
 { #category : 'tests' }
+SpellingWordPartsTest >> testIgnoredCharactersAndCapitals [
+	"The capital at the start can be an ignored character in small letters."
+
+	self
+		assert: (self dictionaryWithRules: #( 'IGNORE aeiou' ) words: #( 'example' 'expression' 'Emile' ))
+		accepts: #( 'example' 'Example' 'EXAMPLE' 'Expression' 'exmpl' 'Exmpl' 'Emile' 'EMILE' )
+		refuses: #( 'emile' 'EXample' )
+]
+
+{ #category : 'tests' }
 SpellingWordPartsTest >> testInputConversion [
 
 	| dictionary |

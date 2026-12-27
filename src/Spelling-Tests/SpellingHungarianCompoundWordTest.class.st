@@ -17,6 +17,23 @@ SpellingHungarianCompoundWordTest >> dictionaryWithWords: aCollection [
 ]
 
 { #category : 'tests' }
+SpellingHungarianCompoundWordTest >> testForbiddenWordBeforeAHyphen [
+	"The dictionary forbids `hidegv\u00edz`, because `hideg v\u00edz` is written apart. Two parts can still come together before a hyphen. Three cannot, and here `tan\u00e1r\u00far` is first found as three."
+
+	| rules |
+	rules := #( 'LANG hu_HU' 'COMPOUNDFLAG Y' 'FORBIDDENWORD W' 'COMPOUNDMIN 2' ).
+	self
+		assert: (self dictionaryWithRules: rules words: #( 'hideg/F' 'v\u00edz/Y' 'csap' 'hidegv\u00edz/W' ))
+		accepts: #( 'hidegv\u00edz-csap' )
+		refuses: #( 'hidegv\u00edz' 'csap-hidegv\u00edz' ).
+	self
+		assert:
+		(self dictionaryWithRules: rules words: #( 'tan/Y' '\u00e1r/Y' 'tan\u00e1r/Y' '\u00far/Y' 'csap' 'tan\u00e1r\u00far/W' ))
+		accepts: #( 'tan\u00e1r-csap' )
+		refuses: #( 'tan\u00e1r\u00far-csap' )
+]
+
+{ #category : 'tests' }
 SpellingHungarianCompoundWordTest >> testLongPrefixIsAWord [
 
 	| dictionary |
@@ -51,6 +68,20 @@ SpellingHungarianCompoundWordTest >> testMoreWordsAfterAMovableOne [
 		assert: (self dictionaryWithRules: rules words: #( 'barabara/Y' 'banana/Yy' 'foko/Y' ))
 		accepts: #( 'barabarabanana-foko' )
 		refuses: #( 'barabarabanana' )
+]
+
+{ #category : 'tests' }
+SpellingHungarianCompoundWordTest >> testMovableByTwoAffixes [
+	"A suffix with the flag `x` or `%` makes a movable word when there is a second affix."
+
+	self
+		assert: (self
+				 dictionaryWithRules:
+					 #( 'LANG hu_HU' 'COMPOUNDFLAG Y' 'PFX U Y 1' 'PFX U 0 pre .' 'SFX S Y 3' 'SFX S 0 en/x .' 'SFX S 0 on/T .' 'SFX S 0 ul/T% .'
+					    'SFX T Y 1' 'SFX T 0 ra .' )
+				 words: #( 'foo/US' 'bar/Y' 'baz' ))
+		accepts: #( 'prefooenbar-baz' 'prefooulbar-baz' 'fooulrabar-baz' )
+		refuses: #( 'fooenbar-baz' 'prefooenbar' 'prefooonbar-baz' 'fooonrabar-baz' )
 ]
 
 { #category : 'tests' }
@@ -110,6 +141,16 @@ SpellingHungarianCompoundWordTest >> testSyllables [
 		assert: dictionary
 		accepts: #( 'foofoobar' 'foofoobaron' 'foofoofoo' 'foofoofooon' 'foofoofooi' )
 		refuses: #( 'foofoofoobar' 'foofoofoobaron' )
+]
+
+{ #category : 'tests' }
+SpellingHungarianCompoundWordTest >> testWordWithHyphenAtItsEnd [
+
+	self
+		assert: (self dictionaryWithRules: #( 'LANG hu_HU' ) words: #( 'foobar-' 'baz' ))
+		accepts: #( 'foobar-' 'foobar-baz' )
+		refuses: #( 'foobar' 'baz-foobar' ).
+	self assert: (self dictionaryWithRules: #(  ) words: #( 'foobar-' 'baz' )) accepts: #( 'foobar-' ) refuses: #( 'foobar-baz' )
 ]
 
 { #category : 'tests' }

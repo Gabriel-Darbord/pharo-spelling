@@ -1,7 +1,7 @@
 "
 I find the ways to cut a word into the parts of a compound word, by the rules of a dictionary. The German `Haustürschlüssel` is `Haus`, `tür` and `schlüssel`.
 
-The first two parts are tried alone before longer chains of parts, as Hunspell does. A long word can be cut in very many ways, so I remember the ends of the word that no chain explains.
+The first two parts are tried alone before longer chains of parts, as Hunspell does. Only for a Hungarian word before a hyphen, each cut is tried in both ways before the next cut. A long word can be cut in very many ways, so I remember the ends of the word that no chain explains.
 "
 Class {
 	#name : 'SpellingCompoundFinder',
@@ -12,7 +12,8 @@ Class {
 		'wordFinder',
 		'partFinders',
 		'deadEnds',
-		'replacingPatterns'
+		'replacingPatterns',
+		'isBeforeHyphen'
 	],
 	#category : 'Spelling-Core-Checking',
 	#package : 'Spelling-Core',
@@ -91,8 +92,8 @@ SpellingCompoundFinder >> chainOf: aString after: aCollection by: aFinder [
 ]
 
 { #category : 'private' }
-SpellingCompoundFinder >> chainOf: aString after: aCollection isPair: aBoolean by: finders [
-	"Answer the parts of aCollection and those of aString, or nil. A pair is only two parts. A forbidden word at the end stops the search for another cut."
+SpellingCompoundFinder >> chainOf: aString after: aCollection takingPairs: takesPairs chains: takesChains by: finders [
+	"Answer the parts of aCollection and those of aString, or nil. A pair is only two parts, a chain is more. A refused part stops the search for another cut, and so does a forbidden word at the end."
 
 	| longest |
 	longest := finders inject: 0 into: [ :size :each | size max: (each longestStartOf: aString) ].
@@ -104,16 +105,16 @@ SpellingCompoundFinder >> chainOf: aString after: aCollection isPair: aBoolean b
 						 after: aCollection
 						 by: finder) ifNotNil: [ :part |
 							| parts |
+							(part isRefused or: [ self stopsAt: right after: left by: finder ]) ifTrue: [ ^ nil ].
 							parts := aCollection copyWith: part.
-							(self stopsAt: right after: left by: finder) ifTrue: [ ^ nil ].
-							(aBoolean or: [ aCollection isNotEmpty ]) ifTrue: [
+							takesPairs ifTrue: [
 									(self
 										 pairOf: parts
 										 and: right
 										 after: pattern
 										 by: finder) ifNotNil: [ :chain | (finder checksJoints and: [ self isWrittenApart: aString ]) ifFalse: [ ^ chain ] ] ].
-							(aBoolean or: [ pattern isNotNil ]) ifFalse: [
-								(self chainOf: right after: parts by: finder) ifNotNil: [ :chain | ^ (self isWrittenApart: aString) ifFalse: [ chain ] ] ] ] ] ].
+							(takesChains and: [ pattern isNil ]) ifTrue: [
+								(self chainOf: right after: parts by: finder) ifNotNil: [ :chain | ^ (self refusesChainOf: aString) ifFalse: [ chain ] ] ] ] ] ].
 	^ nil
 ]
 
@@ -196,14 +197,27 @@ SpellingCompoundFinder >> hasUppercase: aString before: anotherString [
 ]
 
 { #category : 'private' }
+SpellingCompoundFinder >> isForbidden: aString [
+	"Answer whether the dictionary forbids aString, or the word that it comes from. Only the first explanation counts."
+
+	(words at: aString) ifNotNil: [ :entry | ^ entry hasFlag: rules forbiddenFlag ].
+	wordFinder affixedDerivationsOf: aString do: [ :derivation | ^ derivation entry hasFlag: rules forbiddenFlag ].
+	^ false
+]
+
+{ #category : 'private' }
 SpellingCompoundFinder >> isPairOfWords: aString [
+	"Answer whether the dictionary has aString with a space in it, also as the stem of a longer word."
 
 	2 to: aString size do: [ :index |
-			(words at: (String streamContents: [ :stream |
-						  stream
-							  next: index - 1 putAll: aString startingAt: 1;
-							  space;
-							  next: aString size - index + 1 putAll: aString startingAt: index ])) ifNotNil: [ ^ true ] ].
+			| pair |
+			pair := String streamContents: [ :stream |
+					        stream
+						        next: index - 1 putAll: aString startingAt: 1;
+						        space;
+						        next: aString size - index + 1 putAll: aString startingAt: index ].
+			(words at: pair) ifNotNil: [ ^ true ].
+			wordFinder affixedDerivationsOf: pair do: [ :derivation | ^ true ] ].
 	^ false
 ]
 
@@ -254,6 +268,13 @@ SpellingCompoundFinder >> partOf: aString before: anotherString after: aCollecti
 ]
 
 { #category : 'private' }
+SpellingCompoundFinder >> refusesChainOf: aString [
+	"Answer whether aString cannot be three parts or more. As in Hunspell, a forbidden word can still be two parts, also as the end of a longer word."
+
+	^ (self isWrittenApart: aString) or: [ self isForbidden: aString ]
+]
+
+{ #category : 'private' }
 SpellingCompoundFinder >> restOf: aString after: aCollection by: aFinder [
 	"Answer the parts of aCollection and two or more parts of aString, or nil."
 
@@ -263,7 +284,8 @@ SpellingCompoundFinder >> restOf: aString after: aCollection by: aFinder [
 	^ (self
 		   chainOf: aString
 		   after: aCollection
-		   isPair: false
+		   takingPairs: true
+		   chains: true
 		   by: { aFinder }) ifNil: [
 			  deadEnds add: key.
 			  nil ]
@@ -271,15 +293,22 @@ SpellingCompoundFinder >> restOf: aString after: aCollection by: aFinder [
 
 { #category : 'private' }
 SpellingCompoundFinder >> searchCompoundOf: aString [
-	"As in Hunspell, two parts are tried before longer chains, and the first cut that works decides."
+	"The first cut that works decides."
 
-	#( true false ) do: [ :isPair |
-			(self
-				 chainOf: aString
-				 after: #(  )
-				 isPair: isPair
-				 by: partFinders) ifNotNil: [ :chain | ^ chain ] ].
-	^ nil
+	isBeforeHyphen ifTrue: [ ^ self searchCompoundOf: aString takingPairs: true chains: true ].
+	^ (self searchCompoundOf: aString takingPairs: true chains: false) ifNil: [
+		  self searchCompoundOf: aString takingPairs: false chains: true ]
+]
+
+{ #category : 'private' }
+SpellingCompoundFinder >> searchCompoundOf: aString takingPairs: takesPairs chains: takesChains [
+
+	^ self
+		  chainOf: aString
+		  after: #(  )
+		  takingPairs: takesPairs
+		  chains: takesChains
+		  by: partFinders
 ]
 
 { #category : 'private' }
@@ -288,6 +317,7 @@ SpellingCompoundFinder >> setRules: aRules words: aWordTable isBeforeHyphen: aBo
 
 	rules := aRules.
 	words := aWordTable.
+	isBeforeHyphen := aBoolean.
 	wordFinder := SpellingDerivationFinder rules: rules words: words.
 	replacingPatterns := rules compounds patterns select: [ :each | each hasReplacement ].
 	partFinders := OrderedCollection new.

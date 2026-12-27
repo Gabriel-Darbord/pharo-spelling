@@ -81,13 +81,25 @@ SpellingCompoundEnumerator >> isRight: aCollection by: aFinder [
 ]
 
 { #category : 'private' }
+SpellingCompoundEnumerator >> partOf: aString before: anotherString after: aCollection by: aFinder [
+	"A refused part does not hide the other analyses either."
+
+	^ (super
+		   partOf: aString
+		   before: anotherString
+		   after: aCollection
+		   by: aFinder) ifNotNil: [ :part | part isRefused ifFalse: [ part ] ]
+]
+
+{ #category : 'private' }
 SpellingCompoundEnumerator >> restOf: aString after: aCollection by: aFinder [
 	"The ends of the word that lead to nothing are not remembered, because each search seems to lead to nothing."
 
 	^ self
 		  chainOf: aString
 		  after: aCollection
-		  isPair: false
+		  takingPairs: true
+		  chains: true
 		  by: { aFinder }
 ]
 
@@ -96,12 +108,7 @@ SpellingCompoundEnumerator >> searchCompoundsOf: aString [
 
 	compounds := OrderedCollection new.
 	stepsLeft := self class maximumSteps.
-	#( true false ) do: [ :isPair |
-			self
-				chainOf: aString
-				after: #(  )
-				isPair: isPair
-				by: partFinders ].
+	self searchCompoundOf: aString.
 	^ compounds sorted: [ :a :b | self is: a before: b ]
 ]
 
